@@ -1,0 +1,30 @@
+name: Deploy Live Web App (Auto-Update)
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if ls *.zip 1> /dev/null 2>&1; then unzip -o *.zip; fi
+          mkdir -p www
+          if [ -f "index.html" ]; then cp index.html www/index.html; fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: './www'
+      - id: deployment
+        uses: actions/deploy-pages@v4
