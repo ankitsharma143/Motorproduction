@@ -1080,7 +1080,7 @@
 
 
     .back-btn {
-      display: none;
+      display: inline-flex;
       align-items: center;
       gap: 5px;
       padding: 7px 11px;
@@ -1092,7 +1092,13 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .back-btn.visible { display: inline-flex; }
+    .back-btn.at-home { opacity: 0.65; }
+    .btn-install {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      border: none;
+      color: #fff;
+    }
+    .btn-install:hover { filter: brightness(1.08); }
     .back-btn:hover { border-color: var(--primary); color: var(--primary); }
     .btn-share {
       background: linear-gradient(135deg, #059669, #10b981);
@@ -1260,8 +1266,11 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
             <span data-i18n="voiceQuick">वॉइस एंट्री</span>
           </button>
-          <button class="btn btn-share" id="globalShareBtn" title="Share Report / App">
-            📤 <span data-i18n="shareLabel">शेयर</span>
+          <button class="btn btn-install" id="installAppBtn" title="Install App on Phone">
+            📲 <span data-i18n="installAppLabel">ऐप इंस्टॉल</span>
+          </button>
+          <button class="btn btn-share" id="globalShareBtn" title="Share App & Report">
+            📤 <span data-i18n="shareLabel">शेयर ऐप</span>
           </button>
           <button class="btn" id="langToggleBtn">EN / हिं</button>
           <button class="btn" id="themeToggleBtn" aria-label="Theme">🌙</button>
@@ -1309,6 +1318,11 @@
               <span class="qhub-icon">📦</span>
               <span data-i18n="qhubStore">स्टोर इश्यू</span>
             </button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+            <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
+            <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
+            <span class="badge badge-gray" style="margin-left:auto;">v2.2 Live</span>
           </div>
 
           <div class="alert-strip" id="dashAlerts"></div>
@@ -2939,7 +2953,10 @@
         offlineReady: "ऑफ़लाइन-रेडी (IndexedDB)",
         voiceQuick: "वॉइस एंट्री",
         backLabel: "पीछे",
-        shareLabel: "शेयर",
+        shareLabel: "शेयर ऐप",
+        installAppLabel: "ऐप इंस्टॉल",
+        shareAppLinkBtn: "ऐप व रिपोर्ट शेयर करें (WhatsApp)",
+        installAppFullBtn: "फ़ोन में ऐप इंस्टॉल करें",
         dashDateLabel: "दिनांक चुनें:",
         today: "आज",
         yesterday: "कल",
@@ -3121,7 +3138,10 @@
         offlineReady: "Offline-Ready (IndexedDB)",
         voiceQuick: "Voice Entry",
         backLabel: "Back",
-        shareLabel: "Share",
+        shareLabel: "Share App",
+        installAppLabel: "Install App",
+        shareAppLinkBtn: "Share App & Report (WhatsApp)",
+        installAppFullBtn: "Install App on Phone",
         dashDateLabel: "Select Date:",
         today: "Today",
         yesterday: "Yesterday",
@@ -3800,7 +3820,12 @@
       }
       currentView = view;
       const backBtn = document.getElementById('globalBackBtn');
-      if (backBtn) backBtn.classList.toggle('visible', view !== 'dashboard');
+      if (backBtn) backBtn.classList.toggle('at-home', view === 'dashboard');
+      try {
+        if (!fromBack && window.history && window.history.pushState) {
+          window.history.pushState({ view }, '', '#' + view);
+        }
+      } catch (e) {}
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       const target = document.getElementById(`view-${view}`);
       if (target) target.classList.add('active');
@@ -3836,6 +3861,43 @@
       }
     });
 
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function triggerInstallApp() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const res = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (res && res.outcome === 'accepted') {
+          showToast(state.settings.lang === 'hi' ? 'MahaProduction ऐप इंस्टॉल हो रहा है!' : 'Installing MahaProduction App!', 'success');
+        }
+        return;
+      }
+      const isHi = state.settings.lang === 'hi';
+      await showConfirm(
+        isHi ? '📲 फ़ोन में ऐप इंस्टॉल करें' : '📲 Install MahaProduction App',
+        isHi
+          ? `1. Android Chrome में ऊपर दाईं ओर <b>⋮ (3 डॉट्स)</b> पर टैप करें और <b>"Install app"</b> या <b>"Add to Home screen"</b> चुनें।<br><br>2. iPhone (Safari) में नीचे <b>Share (⬆️)</b> दबाकर <b>"Add to Home Screen"</b> चुनें।<br><br>3. या सीधे GitHub Actions से <b>MahaProduction.apk</b> डाउनलोड करके इंस्टॉल करें।`
+          : `1. In Android Chrome, tap <b>⋮ (Menu)</b> and select <b>"Install app"</b> or <b>"Add to Home screen"</b>.<br><br>2. On iPhone Safari, tap <b>Share (⬆️)</b> → <b>"Add to Home Screen"</b>.`,
+        'OK', false
+      );
+    }
+
+    document.getElementById('installAppBtn').addEventListener('click', triggerInstallApp);
+    document.getElementById('dashInstallAppBtn').addEventListener('click', triggerInstallApp);
+
+    window.addEventListener('popstate', (e) => {
+      if (e.state && e.state.view) {
+        switchView(e.state.view, true);
+      } else if (currentView !== 'dashboard') {
+        switchView('dashboard', true);
+      }
+    });
+
     function buildShareSummaryText() {
       const d = (document.getElementById('dashDate') && document.getElementById('dashDate').value) || TODAY_STR;
       const m = getMetricsForRange(d, d);
@@ -3850,6 +3912,7 @@
         `👷 Theka Work: ${thekaPcs} pcs (₹${thekaAmt.toFixed(0)})`,
         `📦 Store Issues Today: ${storeRows.length} entries`,
         ``,
+        `📲 App Link: https://ankitsharma143.github.io/Motorproduction/`,
         `Developed by Ankit Sharma | Contact: 7500343487`
       ].join('\n');
     }
@@ -3874,7 +3937,28 @@
       return Promise.resolve();
     }
 
-    document.getElementById('globalShareBtn').addEventListener('click', async () => {
+    async function handleShareClick() {
+      const text = buildShareSummaryText();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'MahaProduction ERP',
+            text,
+            url: 'https://ankitsharma143.github.io/Motorproduction/'
+          });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      await copyTextFallback(text);
+      showToast(state.settings.lang === 'hi'
+        ? 'ऐप लिंक और रिपोर्ट कॉपी हो गई! अब WhatsApp पर पेस्ट करके शेयर करें।'
+        : 'App link & report copied! Paste in WhatsApp to share.', 'success');
+    }
+    document.getElementById('dashShareAppBtn').addEventListener('click', handleShareClick);
+    document.getElementById('globalShareBtn').addEventListener('click', () => { handleShareClick(); return; });
+    const _unusedShare = (async () => {
       const text = buildShareSummaryText();
       if (navigator.share) {
         try {
@@ -3888,7 +3972,7 @@
       showToast(state.settings.lang === 'hi'
         ? 'रिपोर्ट कॉपी हो गई! अब WhatsApp या कहीं भी पेस्ट करके शेयर करें।'
         : 'Report copied! Paste in WhatsApp or anywhere to share.', 'success');
-    });
+    }); void _unusedShare;
 
     document.getElementById('menuToggle').addEventListener('click', () => {
       document.getElementById('sidebar').classList.toggle('open');
