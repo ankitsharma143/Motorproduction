@@ -2904,8 +2904,8 @@
     // Fill your Supabase Project URL & Anon Public Key ONCE here before pushing to GitHub.
     // Every phone with the APK will auto-connect in real time — no setup needed on any phone!
     const SUPABASE_CONFIG = {
-      url: 'YOUR_SUPABASE_URL',         // e.g. 'https://abcdefghijkl.supabase.co'
-      anonKey: 'YOUR_SUPABASE_ANON_KEY', // e.g. 'eyJhbGciOiJIUzI1NiIs...'
+      url: 'https://iepsbxeqhfntzhrcqehw.supabase.co',
+      anonKey: 'sb_publishable_tVaSCFiPBURuEXaaYvFHzw_xZh0TO_N',
       table: 'erp_sync',
       rowId: 'maha_industries_main',
       pollIntervalMs: 5000
@@ -3538,7 +3538,7 @@
         { id: 'STR-5004', date: d1, employeeId: 'EMP-04', itemId: 'RM-04', qty: 8, unit: 'Liter', issuedBy: 'Store Incharge', remarks: 'Varnish tank', createdAt: ts, updatedAt: ts }
       ];
 
-      return { motors, rejections, entryTypes, machines, works, employees, rawMaterials, productions, replacements, testings, thekaEntries, storeIssues, auditLogs, settings, _syncUpdatedAt: ts };
+      return { motors, rejections, entryTypes, machines, works, employees, rawMaterials, productions, replacements, testings, thekaEntries, storeIssues, auditLogs, settings, _syncUpdatedAt: '' };
     }
 
     // ==================== PERSISTENCE LAYER (IndexedDB + localStorage fallback) ====================
@@ -3604,14 +3604,17 @@
       supaSyncInFlight = true;
       try {
         const stamp = state._syncUpdatedAt || nowISO();
+        const hdrs = {
+          'apikey': SUPABASE_CONFIG.anonKey,
+          'Content-Type': 'application/json',
+          'Prefer': 'resolution=merge-duplicates'
+        };
+        if (SUPABASE_CONFIG.anonKey.startsWith('eyJ')) {
+          hdrs['Authorization'] = `Bearer ${SUPABASE_CONFIG.anonKey}`;
+        }
         const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?on_conflict=id`, {
           method: 'POST',
-          headers: {
-            'apikey': SUPABASE_CONFIG.anonKey,
-            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`,
-            'Content-Type': 'application/json',
-            'Prefer': 'resolution=merge-duplicates'
-          },
+          headers: hdrs,
           body: JSON.stringify([{ id: SUPABASE_CONFIG.rowId, payload: state, updated_at: stamp }])
         });
         if (res.ok) {
@@ -3630,11 +3633,12 @@
     async function pullFromSupabase(silent = true) {
       if (!IS_SUPABASE_CONFIGURED || supaSyncInFlight) return;
       try {
+        const hdrs = { 'apikey': SUPABASE_CONFIG.anonKey };
+        if (SUPABASE_CONFIG.anonKey.startsWith('eyJ')) {
+          hdrs['Authorization'] = `Bearer ${SUPABASE_CONFIG.anonKey}`;
+        }
         const res = await fetch(`${SUPABASE_CONFIG.url}/rest/v1/${SUPABASE_CONFIG.table}?id=eq.${encodeURIComponent(SUPABASE_CONFIG.rowId)}&select=payload,updated_at`, {
-          headers: {
-            'apikey': SUPABASE_CONFIG.anonKey,
-            'Authorization': `Bearer ${SUPABASE_CONFIG.anonKey}`
-          }
+          headers: hdrs
         });
         if (!res.ok) return;
         const rows = await res.json();
