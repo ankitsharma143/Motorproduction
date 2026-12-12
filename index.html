@@ -1094,7 +1094,7 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .back-btn.at-home { opacity: 0.65; }
+    .back-btn.at-home { opacity: 1; }
     .btn-install {
       background: linear-gradient(135deg, #2563eb, #1d4ed8);
       border: none;
@@ -1325,7 +1325,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.1 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v3.2 Live</span>
           </div>
 
           <div class="alert-strip" id="dashAlerts"></div>
@@ -3992,14 +3992,54 @@
     });
     document.getElementById('topVoiceBtn').addEventListener('click', () => switchView('voice'));
     document.getElementById('fabMicBtn').addEventListener('click', () => switchView('voice'));
-    document.getElementById('globalBackBtn').addEventListener('click', () => {
+    let exitConfirmOpen = false;
+    async function handleGlobalBack() {
+      const sb = document.getElementById('sidebar');
+      if (sb && sb.classList.contains('open')) {
+        sb.classList.remove('open');
+        const ov = document.getElementById('sidebarOverlay');
+        if (ov) ov.classList.remove('show');
+        try { window.history.pushState({ view: currentView, guard: true }, '', '#' + currentView); } catch(_) {}
+        return;
+      }
       if (viewHistory.length > 0) {
         const prev = viewHistory.pop();
         switchView(prev, true);
-      } else {
-        switchView('dashboard', true);
+        return;
       }
-    });
+      if (currentView !== 'dashboard') {
+        switchView('dashboard', true);
+        return;
+      }
+      if (exitConfirmOpen) return;
+      exitConfirmOpen = true;
+      const isHi = state && state.settings && state.settings.lang === 'hi';
+      const cancelBtn = document.getElementById('confirmCancelBtn');
+      const prevCancelTxt = cancelBtn ? cancelBtn.textContent : '';
+      if (cancelBtn) cancelBtn.textContent = isHi ? 'नहीं (No)' : 'No';
+      const yesExit = await showConfirm(
+        isHi ? '🚪 ऐप बंद करें? (Exit App)' : '🚪 Exit App?',
+        isHi ? 'क्या आप <b>MahaProduction</b> ऐप से बाहर निकलना चाहते हैं?' : 'Do you want to exit <b>MahaProduction</b>?',
+        isHi ? 'हाँ, बाहर निकलें (Yes)' : 'Yes, Exit',
+        true
+      );
+      if (cancelBtn) cancelBtn.textContent = prevCancelTxt || 'Cancel';
+      exitConfirmOpen = false;
+      if (yesExit) {
+        try {
+          if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && window.Capacitor.Plugins.App.exitApp) {
+            window.Capacitor.Plugins.App.exitApp();
+            return;
+          }
+        } catch(_) {}
+        try { window.close(); } catch(_) {}
+        showToast(isHi ? '👋 आप अब ऐप/ब्राउज़र टैब बंद कर सकते हैं।' : '👋 You may close the app/tab now.', 'info');
+      } else {
+        try { window.history.pushState({ view: 'dashboard', guard: true }, '', '#dashboard'); } catch(_) {}
+      }
+    }
+
+    document.getElementById('globalBackBtn').addEventListener('click', handleGlobalBack);
 
     let deferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -4031,10 +4071,10 @@
     document.getElementById('dashInstallAppBtn').addEventListener('click', triggerInstallApp);
 
     window.addEventListener('popstate', (e) => {
-      if (e.state && e.state.view) {
+      if (e.state && e.state.view && e.state.view !== currentView && !e.state.guard) {
         switchView(e.state.view, true);
-      } else if (currentView !== 'dashboard') {
-        switchView('dashboard', true);
+      } else {
+        handleGlobalBack();
       }
     });
 
@@ -4499,6 +4539,12 @@
     document.getElementById('dashDate').addEventListener('change', renderDashboard);
     document.getElementById('dashTodayBtn').addEventListener('click', () => {
       document.getElementById('dashDate').value = TODAY_STR;
+      try {
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({ view: 'dashboard', root: true }, '', '#dashboard');
+          window.history.pushState({ view: 'dashboard', guard: true }, '', '#dashboard');
+        }
+      } catch(_) {}
       renderDashboard();
     });
     ['trend7Btn', 'trend30Btn'].forEach(id => {
