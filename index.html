@@ -1325,7 +1325,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v2.8 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v2.9 Live</span>
           </div>
 
           <div class="alert-strip" id="dashAlerts"></div>
@@ -3643,7 +3643,7 @@
           lastSyncedStamp = stamp;
           if (si) si.textContent = 'Supabase Live Synced ✓';
           const op = document.querySelector('.offline-pill [data-i18n="offlineReady"]');
-          if (op) op.textContent = currentLang === 'hi' ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
+          if (op) op.textContent = (state && state.settings && state.settings.lang === 'hi') ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
         } else {
           let errMsg = '';
           try { const j = await res.json(); errMsg = j.message || j.hint || ''; } catch(_) {}
@@ -3675,7 +3675,7 @@
           return;
         }
         const op = document.querySelector('.offline-pill [data-i18n="offlineReady"]');
-        if (op) op.textContent = currentLang === 'hi' ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
+        if (op) op.textContent = (state && state.settings && state.settings.lang === 'hi') ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
         const rows = await res.json();
         if (rows && rows.length === 0) {
           if (si) si.textContent = 'Supabase Connected ✓';
@@ -3697,7 +3697,10 @@
           const si = document.getElementById('storageInfo');
           if (si) si.textContent = 'Supabase Live Synced ✓';
         }
-      } catch (e) {}
+      } catch (e) {
+        const si = document.getElementById('storageInfo');
+        if (si && !si.textContent.includes('Synced')) si.textContent = 'Offline (Local Saved)';
+      }
     }
 
     async function saveState() {
