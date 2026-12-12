@@ -1324,7 +1324,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v2.4 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v2.6 Live</span>
           </div>
 
           <div class="alert-strip" id="dashAlerts"></div>
@@ -2605,7 +2605,14 @@
           <!-- E. Work Master (Per Piece Rate) -->
           <div class="master-panel" id="mpanel-works" style="display:none;">
             <div class="card">
-              <div class="card-header"><div class="card-title" data-i18n="addWorkTitle">वर्क मास्टर — काम का नाम और प्रति पीस रेट (₹)</div></div>
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div class="card-title" data-i18n="addWorkTitle">वर्क मास्टर — काम का नाम और प्रति पीस रेट (₹)</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="wmExcelInput" accept=".xlsx,.csv" style="display:none;" />
+                  <button type="button" class="btn btn-sm" id="wmExcelBtn" style="background:#0f766e;color:#fff;border-color:#0f766e;">📥 Excel से काम इम्पोर्ट करें (.xlsx / .csv)</button>
+                </div>
+              </div>
+              <div id="wmExcelStatus" style="display:none;padding:8px 16px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:12.5px;color:#166534;"></div>
               <div class="card-body">
                 <form id="workMasterForm">
                   <input type="hidden" id="wmId" />
@@ -3623,8 +3630,12 @@
         if (res.ok) {
           lastSyncedStamp = stamp;
           if (si) si.textContent = 'Supabase Live Synced ✓';
+          const op = document.querySelector('.offline-pill [data-i18n="offlineReady"]');
+          if (op) op.textContent = currentLang === 'hi' ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
         } else {
-          if (si) si.textContent = `Supabase Push Error (${res.status})`;
+          let errMsg = '';
+          try { const j = await res.json(); errMsg = j.message || j.hint || ''; } catch(_) {}
+          if (si) si.textContent = `Supabase Push Error (${res.status})${errMsg ? ': ' + errMsg.slice(0,40) : ''}`;
         }
       } catch (e) {
         const si = document.getElementById('storageInfo');
@@ -3646,9 +3657,13 @@
         });
         const si = document.getElementById('storageInfo');
         if (!res.ok) {
-          if (si) si.textContent = `Supabase Error (${res.status})`;
+          let errMsg = '';
+          try { const j = await res.json(); errMsg = j.message || j.hint || ''; } catch(_) {}
+          if (si) si.textContent = `Supabase Error (${res.status})${errMsg ? ': ' + errMsg.slice(0,40) : ''}`;
           return;
         }
+        const op = document.querySelector('.offline-pill [data-i18n="offlineReady"]');
+        if (op) op.textContent = currentLang === 'hi' ? 'लाइव सिंक + ऑफ़लाइन रेडी' : 'Live Sync + Offline Ready';
         const rows = await res.json();
         if (rows && rows.length === 0) {
           if (si) si.textContent = 'Supabase Connected ✓';
@@ -7010,6 +7025,275 @@
       ['wmId', 'wmName', 'wmNameHi', 'wmCode', 'wmRate', 'wmDesc'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('wmStatus').value = 'Active';
     }
+
+    // Pre-seeded works from Semi_Finished_Master.xlsx (75 items with sub-parts)
+    const SEEDED_SF_WORKS = [{"id": "SF-1050", "name": "Base 12\" : Blue", "nameHi": "Base 12\" : Blue", "code": "SF-1050", "rate": 0, "status": "Active", "description": "Sub-parts: Blue | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1051", "name": "Base 12\" : Mitva", "nameHi": "Base 12\" : Mitva", "code": "SF-1051", "rate": 0, "status": "Active", "description": "Sub-parts: Mitva | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1048", "name": "Base 12\" : Pink", "nameHi": "Base 12\" : Pink", "code": "SF-1048", "rate": 0, "status": "Active", "description": "Sub-parts: Pink | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1049", "name": "Base 12\" : Red", "nameHi": "Base 12\" : Red", "code": "SF-1049", "rate": 0, "status": "Active", "description": "Sub-parts: Red | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1053", "name": "Iron Flep", "nameHi": "Iron Flep", "code": "SF-1053", "rate": 0.25, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1046", "name": "Jaal 12\" : Babli", "nameHi": "Jaal 12\" : Babli", "code": "SF-1046", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1044", "name": "Jaal 12\" : Lovely", "nameHi": "Jaal 12\" : Lovely", "code": "SF-1044", "rate": 0, "status": "Active", "description": "Sub-parts: Lovely | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1047", "name": "Jaal 16\" : Babli", "nameHi": "Jaal 16\" : Babli", "code": "SF-1047", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1045", "name": "Jaal 16\" : Lovely", "nameHi": "Jaal 16\" : Lovely", "code": "SF-1045", "rate": 0, "status": "Active", "description": "Sub-parts: Lovely | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1054", "name": "MN Motor Packing", "nameHi": "MN Motor Packing", "code": "SF-1054", "rate": 0.7, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1055", "name": "Peti Pack", "nameHi": "Peti Pack", "code": "SF-1055", "rate": 8.0, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1039", "name": "Pipe 12\" : Babli", "nameHi": "Pipe 12\" : Babli", "code": "SF-1039", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1041", "name": "Pipe 12\" : King", "nameHi": "Pipe 12\" : King", "code": "SF-1041", "rate": 0, "status": "Active", "description": "Sub-parts: King | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1038", "name": "Pipe 12\" : SanChi", "nameHi": "Pipe 12\" : SanChi", "code": "SF-1038", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1037", "name": "Pipe 12\" : SKN & A-One", "nameHi": "Pipe 12\" : SKN & A-One", "code": "SF-1037", "rate": 0, "status": "Active", "description": "Sub-parts: SKN & A-One | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1040", "name": "Pipe 16\" : Babli", "nameHi": "Pipe 16\" : Babli", "code": "SF-1040", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1043", "name": "Pipe 16\" : PCS", "nameHi": "Pipe 16\" : PCS", "code": "SF-1043", "rate": 0, "status": "Active", "description": "Sub-parts: PCS | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1042", "name": "Pipe 16\" : Toofan", "nameHi": "Pipe 16\" : Toofan", "code": "SF-1042", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1063", "name": "Rotor Pressed : Babli : 12\"", "nameHi": "Rotor Pressed : Babli : 12\"", "code": "SF-1063", "rate": 0, "status": "Active", "description": "Sub-parts: Babli → 12\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1064", "name": "Rotor Pressed : Babli : 16\"", "nameHi": "Rotor Pressed : Babli : 16\"", "code": "SF-1064", "rate": 0, "status": "Active", "description": "Sub-parts: Babli → 16\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1058", "name": "Rotor Pressed Lovely : A-One & 24W", "nameHi": "Rotor Pressed Lovely : A-One & 24W", "code": "SF-1058", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1060", "name": "Rotor Pressed Lovely : King & 36W", "nameHi": "Rotor Pressed Lovely : King & 36W", "code": "SF-1060", "rate": 0, "status": "Active", "description": "Sub-parts: King & 36W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1061", "name": "Rotor Pressed Lovely : PCS & 48W", "nameHi": "Rotor Pressed Lovely : PCS & 48W", "code": "SF-1061", "rate": 0, "status": "Active", "description": "Sub-parts: PCS & 48W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1059", "name": "Rotor Pressed Lovely : SanChi", "nameHi": "Rotor Pressed Lovely : SanChi", "code": "SF-1059", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1056", "name": "Rotor Pressed Lovely : SKN", "nameHi": "Rotor Pressed Lovely : SKN", "code": "SF-1056", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1062", "name": "Rotor Pressed Lovely : Toofan", "nameHi": "Rotor Pressed Lovely : Toofan", "code": "SF-1062", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1052", "name": "Rotor Tanke", "nameHi": "Rotor Tanke", "code": "SF-1052", "rate": 0.5, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1012", "name": "SF 1 MN : Rotor Pressed 35-10-18 : 6\"", "nameHi": "SF 1 MN : Rotor Pressed 35-10-18 : 6\"", "code": "SF-1012", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 35-10-18 → 6\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1001", "name": "SF 1 MN : Rotor Pressed 35-10-18 : 8\"", "nameHi": "SF 1 MN : Rotor Pressed 35-10-18 : 8\"", "code": "SF-1001", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 35-10-18 → 8\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1009", "name": "SF 1 MN : Rotor Pressed 40-10-18 : 9\"", "nameHi": "SF 1 MN : Rotor Pressed 40-10-18 : 9\"", "code": "SF-1009", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 40-10-18 → 9\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1020", "name": "SF 1 MN : Rotor Pressed 40-12-18 : 12\"", "nameHi": "SF 1 MN : Rotor Pressed 40-12-18 : 12\"", "code": "SF-1020", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 40-12-18 → 12\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1057", "name": "SF 3 : Com Cut (Dual)", "nameHi": "SF 3 : Com Cut (Dual)", "code": "SF-1057", "rate": 0.5, "status": "Active", "description": "Sub-parts: Com Cut (Dual) | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1008", "name": "SF 3 MN : Com Cut", "nameHi": "SF 3 MN : Com Cut", "code": "SF-1008", "rate": 0, "status": "Active", "description": "Sub-parts: Com Cut | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1011", "name": "SF 4 MN : Balancing", "nameHi": "SF 4 MN : Balancing", "code": "SF-1011", "rate": 0, "status": "Active", "description": "Sub-parts: Balancing | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1027", "name": "SF 5 MN : Flep Clean : Front 2\"", "nameHi": "SF 5 MN : Flep Clean : Front 2\"", "code": "SF-1027", "rate": 0.15, "status": "Active", "description": "Sub-parts: Flep Clean → Front 2\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1028", "name": "SF 5 MN : Flep Clean : Front 60mm", "nameHi": "SF 5 MN : Flep Clean : Front 60mm", "code": "SF-1028", "rate": 0.15, "status": "Active", "description": "Sub-parts: Flep Clean → Front 60mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1018", "name": "SF 7 MN : Thimble Punch : 10mm", "nameHi": "SF 7 MN : Thimble Punch : 10mm", "code": "SF-1018", "rate": 0.1, "status": "Active", "description": "Sub-parts: Thimble Punch → 10mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1029", "name": "SF 7 MN : Thimble Punch : 13mm", "nameHi": "SF 7 MN : Thimble Punch : 13mm", "code": "SF-1029", "rate": 0.1, "status": "Active", "description": "Sub-parts: Thimble Punch → 13mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1025", "name": "SF 8 MN : Flep Clean : Back 2\"", "nameHi": "SF 8 MN : Flep Clean : Back 2\"", "code": "SF-1025", "rate": 0.25, "status": "Active", "description": "Sub-parts: Flep Clean → Back 2\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1026", "name": "SF 8 MN : Flep Clean : Back 60mm", "nameHi": "SF 8 MN : Flep Clean : Back 60mm", "code": "SF-1026", "rate": 0.25, "status": "Active", "description": "Sub-parts: Flep Clean → Back 60mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1016", "name": "SF 10 MN : Body Gripped 2\"-18-62", "nameHi": "SF 10 MN : Body Gripped 2\"-18-62", "code": "SF-1016", "rate": 0, "status": "Active", "description": "Sub-parts: Body Gripped 2\"-18-62 | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1005", "name": "SF 10 MN : Body Gripped 60-16-66", "nameHi": "SF 10 MN : Body Gripped 60-16-66", "code": "SF-1005", "rate": 0, "status": "Active", "description": "Sub-parts: Body Gripped 60-16-66 | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1070", "name": "Rotor Wound Babli : 12\"", "nameHi": "Rotor Wound Babli : 12\"", "code": "SF-1070", "rate": 0, "status": "Active", "description": "Sub-parts: 12\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1071", "name": "Rotor Wound Babli : 16\"", "nameHi": "Rotor Wound Babli : 16\"", "code": "SF-1071", "rate": 0, "status": "Active", "description": "Sub-parts: 16\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1066", "name": "Rotor Wound Lovely : A-One & 24W", "nameHi": "Rotor Wound Lovely : A-One & 24W", "code": "SF-1066", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1068", "name": "Rotor Wound Lovely : PCS & 48W", "nameHi": "Rotor Wound Lovely : PCS & 48W", "code": "SF-1068", "rate": 0, "status": "Active", "description": "Sub-parts: PCS & 48W | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1069", "name": "Rotor Wound Lovely : SanChi", "nameHi": "Rotor Wound Lovely : SanChi", "code": "SF-1069", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1065", "name": "Rotor Wound Lovely : SKN", "nameHi": "Rotor Wound Lovely : SKN", "code": "SF-1065", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1067", "name": "Rotor Wound Lovely : Toofan", "nameHi": "Rotor Wound Lovely : Toofan", "code": "SF-1067", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1013", "name": "SF 2 MN : Rotor Wound : 6\" : 31N, 35T", "nameHi": "SF 2 MN : Rotor Wound : 6\" : 31N, 35T", "code": "SF-1013", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 6\" → 31N, 35T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1002", "name": "SF 2 MN : Rotor Wound : 8\"12V : 31N, 34T", "nameHi": "SF 2 MN : Rotor Wound : 8\"12V : 31N, 34T", "code": "SF-1002", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 8\"12V → 31N, 34T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1010", "name": "SF 2 MN : Rotor Wound : 8\"24V : 34N, 76T", "nameHi": "SF 2 MN : Rotor Wound : 8\"24V : 34N, 76T", "code": "SF-1010", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 8\"24V → 34N, 76T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1021", "name": "SF 2 MN : Rotor Wound : 9\"12V : 30N, 35T", "nameHi": "SF 2 MN : Rotor Wound : 9\"12V : 30N, 35T", "code": "SF-1021", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 9\"12V → 30N, 35T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1022", "name": "SF 2 MN : Rotor Wound : 9\"24V : 34N, 72T", "nameHi": "SF 2 MN : Rotor Wound : 9\"24V : 34N, 72T", "code": "SF-1022", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 9\"24V → 34N, 72T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1023", "name": "SF 2 MN : Rotor Wound : 12\"12V : 27N, 31T", "nameHi": "SF 2 MN : Rotor Wound : 12\"12V : 27N, 31T", "code": "SF-1023", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 12\"12V → 27N, 31T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1024", "name": "SF 2 MN : Rotor Wound : 12\"24V : 31N, 63T", "nameHi": "SF 2 MN : Rotor Wound : 12\"24V : 31N, 63T", "code": "SF-1024", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 12\"24V → 31N, 63T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1014", "name": "SF 6 MN : Bearing Pressed Flep : Front 2\"", "nameHi": "SF 6 MN : Bearing Pressed Flep : Front 2\"", "code": "SF-1014", "rate": 0.15, "status": "Active", "description": "Sub-parts: Bearing Pressed Flep → Front 2\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1003", "name": "SF 6 MN : Bearing Pressed Flep : Front 60mm", "nameHi": "SF 6 MN : Bearing Pressed Flep : Front 60mm", "code": "SF-1003", "rate": 0.15, "status": "Active", "description": "Sub-parts: Bearing Pressed Flep → Front 60mm | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1015", "name": "SF 9 MN : Flep Complete : Back 2\"", "nameHi": "SF 9 MN : Flep Complete : Back 2\"", "code": "SF-1015", "rate": 1.0, "status": "Active", "description": "Sub-parts: Flep Complete → Back 2\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1004", "name": "SF 9 MN : Flep Complete : Back 60mm", "nameHi": "SF 9 MN : Flep Complete : Back 60mm", "code": "SF-1004", "rate": 1.0, "status": "Active", "description": "Sub-parts: Flep Complete → Back 60mm | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1017", "name": "SF 11 MN : Magnet Fitted 2\"-16-62", "nameHi": "SF 11 MN : Magnet Fitted 2\"-16-62", "code": "SF-1017", "rate": 0, "status": "Active", "description": "Sub-parts: Magnet Fitted 2\"-16-62 | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1006", "name": "SF 11 MN : Magnet Fitted 60-16-66", "nameHi": "SF 11 MN : Magnet Fitted 60-16-66", "code": "SF-1006", "rate": 0, "status": "Active", "description": "Sub-parts: Magnet Fitted 60-16-66 | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1019", "name": "SF 12 MN : Body Charged : 2\"", "nameHi": "SF 12 MN : Body Charged : 2\"", "code": "SF-1019", "rate": 0.25, "status": "Active", "description": "Sub-parts: Body Charged → 2\" | Level: 3 | Unit: Pcs | Type: Stock"}, {"id": "SF-1007", "name": "SF 12 MN : Body Charged 60-16-66", "nameHi": "SF 12 MN : Body Charged 60-16-66", "code": "SF-1007", "rate": 0.25, "status": "Active", "description": "Sub-parts: Body Charged 60-16-66 | Level: 3 | Unit: Pcs | Type: Stock"}, {"id": "SF-1073", "name": "Lovely Motor : A-One & 24W", "nameHi": "Lovely Motor : A-One & 24W", "code": "SF-1073", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1075", "name": "Lovely Motor : King & 36W", "nameHi": "Lovely Motor : King & 36W", "code": "SF-1075", "rate": 0, "status": "Active", "description": "Sub-parts: King & 36W | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1074", "name": "Lovely Motor : SanChi", "nameHi": "Lovely Motor : SanChi", "code": "SF-1074", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1072", "name": "Lovely Motor : SKN", "nameHi": "Lovely Motor : SKN", "code": "SF-1072", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1034", "name": "SF 13 MN : Motor 6\"12V", "nameHi": "SF 13 MN : Motor 6\"12V", "code": "SF-1034", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 6\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1032", "name": "SF 13 MN : Motor 8\"12V", "nameHi": "SF 13 MN : Motor 8\"12V", "code": "SF-1032", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 8\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1033", "name": "SF 13 MN : Motor 8\"24V", "nameHi": "SF 13 MN : Motor 8\"24V", "code": "SF-1033", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 8\"24V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1030", "name": "SF 13 MN : Motor 9\"12V", "nameHi": "SF 13 MN : Motor 9\"12V", "code": "SF-1030", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 9\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1031", "name": "SF 13 MN : Motor 9\"24V", "nameHi": "SF 13 MN : Motor 9\"24V", "code": "SF-1031", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 9\"24V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1035", "name": "SF 13 MN : Motor 12\"12V", "nameHi": "SF 13 MN : Motor 12\"12V", "code": "SF-1035", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 12\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1036", "name": "SF 13 MN : Motor 12\"24V", "nameHi": "SF 13 MN : Motor 12\"24V", "code": "SF-1036", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 12\"24V | Level: 4 | Unit: Pcs | Type: Stock"}];
+
+    function normWorkName(s) {
+      return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function mergeWorksNonDestructive(incomingList, silent = false) {
+      if (!Array.isArray(state.works)) state.works = [];
+      const existingCodes = new Set(state.works.map(w => String(w.code || '').trim().toUpperCase()).filter(Boolean));
+      const existingNames = new Set(state.works.map(w => normWorkName(w.name)).filter(Boolean));
+      const ts = nowISO();
+      let added = 0, skipped = 0;
+
+      for (const item of incomingList) {
+        const name = String(item.name || '').trim();
+        if (!name) continue;
+        const code = String(item.code || '').trim().toUpperCase() || ('WRK-' + String(state.works.length + 1).padStart(3, '0'));
+        const nName = normWorkName(name);
+        if (existingCodes.has(code) || existingNames.has(nName)) {
+          skipped++;
+          continue;
+        }
+        const rec = {
+          id: item.id || genId('WRK'),
+          name,
+          nameHi: String(item.nameHi || name).trim(),
+          code,
+          rate: Number.isFinite(Number(item.rate)) ? Number(item.rate) : 0,
+          status: item.status || 'Active',
+          description: String(item.description || '').trim(),
+          createdAt: ts,
+          updatedAt: ts
+        };
+        state.works.push(rec);
+        existingCodes.add(code);
+        existingNames.add(nName);
+        added++;
+      }
+
+      if (!silent && added > 0) {
+        addAudit('IMPORT', 'Work Master', 'EXCEL', `Imported ${added} new works from Excel (${skipped} existing kept unchanged)`);
+      }
+      return { added, skipped };
+    }
+
+    // Pure-JS Offline .xlsx (ZIP + XML) Parser using browser DecompressionStream
+    async function unzipEntries(arrayBuffer) {
+      const bytes = new Uint8Array(arrayBuffer);
+      const view = new DataView(arrayBuffer);
+      const entries = {};
+      // Find End of Central Directory (0x06054b50)
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('Invalid XLSX/ZIP file');
+      const cdOffset = view.getUint32(eocd + 16, true);
+      const cdCount = view.getUint16(eocd + 10, true);
+      let ptr = cdOffset;
+      const dec = new TextDecoder('utf-8');
+      for (let idx = 0; idx < cdCount; idx++) {
+        if (view.getUint32(ptr, true) !== 0x02014b50) break;
+        const method = view.getUint16(ptr + 10, true);
+        const compSize = view.getUint32(ptr + 20, true);
+        const fnLen = view.getUint16(ptr + 28, true);
+        const exLen = view.getUint16(ptr + 30, true);
+        const cmLen = view.getUint16(ptr + 32, true);
+        const lfhOffset = view.getUint32(ptr + 42, true);
+        const fname = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + fnLen));
+        ptr += 46 + fnLen + exLen + cmLen;
+
+        const lFnLen = view.getUint16(lfhOffset + 26, true);
+        const lExLen = view.getUint16(lfhOffset + 28, true);
+        const dataStart = lfhOffset + 30 + lFnLen + lExLen;
+        const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) {
+          entries[fname] = rawSlice;
+        } else if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('DecompressionStream not supported');
+          const ds = new DecompressionStream('deflate-raw');
+          const writer = ds.writable.getWriter();
+          writer.write(rawSlice);
+          writer.close();
+          const outBuf = await new Response(ds.readable).arrayBuffer();
+          entries[fname] = new Uint8Array(outBuf);
+        }
+      }
+      return entries;
+    }
+
+    function colRefToIndex(ref) {
+      const letters = String(ref || '').replace(/[0-9]/g, '');
+      let col = 0;
+      for (let i = 0; i < letters.length; i++) {
+        col = col * 26 + (letters.charCodeAt(i) - 64);
+      }
+      return Math.max(0, col - 1);
+    }
+
+    async function parseXlsxRows(arrayBuffer) {
+      const entries = await unzipEntries(arrayBuffer);
+      const dec = new TextDecoder('utf-8');
+      const parser = new DOMParser();
+
+      const sharedStrings = [];
+      if (entries['xl/sharedStrings.xml']) {
+        const ssDoc = parser.parseFromString(dec.decode(entries['xl/sharedStrings.xml']), 'application/xml');
+        const sis = ssDoc.getElementsByTagName('si');
+        for (let i = 0; i < sis.length; i++) {
+          const ts = sis[i].getElementsByTagName('t');
+          let txt = '';
+          for (let j = 0; j < ts.length; j++) txt += ts[j].textContent || '';
+          sharedStrings.push(txt);
+        }
+      }
+
+      const sheetKey = entries['xl/worksheets/sheet1.xml']
+        ? 'xl/worksheets/sheet1.xml'
+        : Object.keys(entries).find(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k));
+      if (!sheetKey) throw new Error('No worksheet found in Excel file');
+
+      const shDoc = parser.parseFromString(dec.decode(entries[sheetKey]), 'application/xml');
+      const rowNodes = shDoc.getElementsByTagName('row');
+      const rows = [];
+      for (let r = 0; r < rowNodes.length; r++) {
+        const rowArr = [];
+        const cells = rowNodes[r].getElementsByTagName('c');
+        for (let c = 0; c < cells.length; c++) {
+          const cell = cells[c];
+          const cIdx = colRefToIndex(cell.getAttribute('r'));
+          const t = cell.getAttribute('t') || '';
+          let val = '';
+          if (t === 's') {
+            const vNode = cell.getElementsByTagName('v')[0];
+            const sIdx = vNode ? parseInt(vNode.textContent, 10) : -1;
+            val = (sIdx >= 0 && sIdx < sharedStrings.length) ? sharedStrings[sIdx] : '';
+          } else if (t === 'inlineStr') {
+            const tNodes = cell.getElementsByTagName('t');
+            for (let k = 0; k < tNodes.length; k++) val += tNodes[k].textContent || '';
+          } else {
+            const vNode = cell.getElementsByTagName('v')[0];
+            val = vNode ? (vNode.textContent || '') : '';
+          }
+          rowArr[cIdx] = String(val).trim();
+        }
+        if (rowArr.some(v => v && v.trim())) rows.push(rowArr);
+      }
+      return rows;
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      for (const line of String(text || '').split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        const cols = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') { inQ = !inQ; continue; }
+          if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; continue; }
+          cur += ch;
+        }
+        cols.push(cur.trim());
+        rows.push(cols);
+      }
+      return rows;
+    }
+
+    function extractWorksFromRows(rows) {
+      let headerIdx = -1;
+      let colName = -1, colCode = -1, colRate = -1, colLevel = -1, colUnit = -1, colType = -1;
+
+      for (let i = 0; i < Math.min(rows.length, 10); i++) {
+        const r = rows[i].map(x => String(x || '').trim().toLowerCase());
+        const nIdx = r.findIndex(h => h.includes('semi-finished name') || h.includes('work name') || h === 'name' || h === 'work');
+        if (nIdx >= 0) {
+          headerIdx = i;
+          colName = nIdx;
+          colCode = r.findIndex(h => h === 'code' || h.includes('work code') || h.includes('item code'));
+          colRate = r.findIndex(h => h.startsWith('rate') || h.includes('rate (') || h === 'price');
+          colLevel = r.findIndex(h => h === 'level');
+          colUnit = r.findIndex(h => h === 'unit');
+          colType = r.findIndex(h => h === 'type');
+          break;
+        }
+      }
+
+      if (colName < 0) {
+        // Fallback: assume column 1 (2nd col) if column 0 looks like S.No., else column 0
+        colName = (rows[0] && /^s\.?\s*no/i.test(String(rows[0][0] || ''))) ? 1 : 0;
+        headerIdx = 0;
+      }
+
+      const parsed = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i] || [];
+        const name = String(row[colName] || '').trim();
+        if (!name || name.toLowerCase() === 'semi-finished name' || name.toLowerCase() === 'work name') continue;
+        const code = colCode >= 0 ? String(row[colCode] || '').trim().toUpperCase() : '';
+        const rateRaw = colRate >= 0 ? String(row[colRate] || '').replace(/,/g, '').trim() : '0';
+        const rateNum = parseFloat(rateRaw);
+        const rate = Number.isFinite(rateNum) ? rateNum : 0;
+        const level = colLevel >= 0 ? String(row[colLevel] || '').trim() : '';
+        const unit = colUnit >= 0 ? String(row[colUnit] || '').trim() : '';
+        const wtype = colType >= 0 ? String(row[colType] || '').trim() : '';
+
+        const parts = name.split(':').map(p => p.trim()).filter(Boolean);
+        const descBits = [];
+        if (parts.length > 1) descBits.push('Sub-parts: ' + parts.slice(1).join(' → '));
+        if (level && level !== '—') descBits.push('Level: ' + level);
+        if (unit && unit !== '—') descBits.push('Unit: ' + unit);
+        if (wtype && wtype !== '—') descBits.push('Type: ' + wtype);
+
+        parsed.push({
+          name,
+          nameHi: name,
+          code,
+          rate,
+          status: 'Active',
+          description: descBits.join(' | ')
+        });
+      }
+      return parsed;
+    }
+
+    document.getElementById('wmExcelBtn').addEventListener('click', () => {
+      document.getElementById('wmExcelInput').click();
+    });
+    document.getElementById('wmExcelInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const stEl = document.getElementById('wmExcelStatus');
+      try {
+        let rows = [];
+        if (file.name.toLowerCase().endsWith('.csv')) {
+          rows = parseCsvRows(await file.text());
+        } else {
+          rows = await parseXlsxRows(await file.arrayBuffer());
+        }
+        const extracted = extractWorksFromRows(rows);
+        if (!extracted.length) {
+          showToast('Excel में कोई वैध काम नहीं मिला!', 'error');
+          return;
+        }
+        const { added, skipped } = mergeWorksNonDestructive(extracted, false);
+        if (added > 0) {
+          await saveState();
+          renderAllDropdowns();
+          renderMasters();
+        }
+        const msg = `✅ Excel प्रोसेस हो गई: ${added} नए काम जोड़े गए | ${skipped} पहले से मौजूद थे (उनमें कोई बदलाव नहीं किया गया)।`;
+        if (stEl) {
+          stEl.style.display = 'block';
+          stEl.textContent = msg;
+        }
+        showToast(msg, 'success');
+      } catch (err) {
+        const errMsg = '❌ Excel पढ़ने में समस्या: ' + (err && err.message ? err.message : 'कृपया .xlsx या .csv फ़ाइल अपलोड करें');
+        if (stEl) {
+          stEl.style.display = 'block';
+          stEl.textContent = errMsg;
+        }
+        showToast(errMsg, 'error');
+      }
+    });
+
     document.getElementById('wmResetBtn').addEventListener('click', resetWorkMaster);
     document.getElementById('workMasterForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -7463,6 +7747,11 @@
 
     async function initApp() {
       await loadState();
+      if (!state._seededSfWorksV1) {
+        const resSeed = mergeWorksNonDestructive(SEEDED_SF_WORKS, true);
+        state._seededSfWorksV1 = true;
+        if (resSeed.added > 0) await saveState();
+      }
       applyTheme();
       applyLanguage();
       renderAllDropdowns();
