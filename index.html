@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.4 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v3.5 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -1475,6 +1475,34 @@
               <div class="card-body">
                 <div id="dashShiftBreakdown" style="margin-bottom:16px;"></div>
                 <div id="dashMonthCompare"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div class="card-title">📊 पार्टी-वार रिप्लेसमेंट व मॉडल-वार फॉल्ट विश्लेषण</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <select id="anaRangeSelect" style="width:auto;min-height:32px;padding:4px 10px;font-size:12.5px;">
+                  <option value="30">पिछले 30 दिन</option>
+                  <option value="7">पिछले 7 दिन</option>
+                  <option value="ALL">सभी दिन (All Time)</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="anaXlsxBtn" style="background:#15803d;color:#fff;border-color:#15803d;">📥 Excel</button>
+                <button type="button" class="btn btn-sm btn-danger" id="anaPdfBtn">📄 PDF</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="anaSmartAlerts" style="margin-bottom:12px;"></div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:16px;">
+                <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;">
+                  <div style="font-weight:800;font-size:13.5px;margin-bottom:10px;">🏢 पार्टी / डीलर-वार रिप्लेसमेंट</div>
+                  <div id="anaPartyBars"></div>
+                </div>
+                <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:12px;padding:12px;">
+                  <div style="font-weight:800;font-size:13.5px;margin-bottom:10px;">⚠️ मॉडल-वार फॉल्ट व रिजेक्शन रैंकिंग</div>
+                  <div id="anaModelFaultBars"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -1640,6 +1668,10 @@
                 <div class="form-group" id="vpQtyWrap">
                   <label data-i18n="colQty">संख्या (Quantity)</label>
                   <input type="number" id="vpQty" min="0.01" step="any" />
+                </div>
+                <div class="form-group" id="vpReplPartyWrap" style="display:none;">
+                  <label>पार्टी / डीलर का नाम (Party / Dealer Name)</label>
+                  <input type="text" id="vpReplParty" placeholder="उदा. Sharma Agro Dealer" />
                 </div>
                 <div class="form-group" id="vpShiftWrap">
                   <label data-i18n="colShift">शिफ्ट</label>
@@ -4575,6 +4607,7 @@
 
       renderTrendChart(d, dashTrendDays);
       if (typeof renderDashRecentFeed === 'function') renderDashRecentFeed(d);
+      if (typeof renderPartyAndFaultAnalytics === 'function') renderPartyAndFaultAnalytics();
     }
 
     function renderTrendChart(endDate, days) {
@@ -4949,7 +4982,8 @@
         if (dm) qty = parseFloat(dm[1]);
       }
       if (typeof voiceModeLock !== 'undefined' && voiceModeLock && voiceModeLock !== 'auto') type = voiceModeLock;
-      return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, newEmpName: parsedNewEmpName, newEmpCode: parsedNewEmpCode, newItemName: parsedNewItemName, newItemCode: parsedNewItemCode, newItemUnit: parsedNewItemUnit, remarks: `Voice: ${rawText}` };
+      return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, replacedFor: (type === 'replacement' ? ((text.match(/(?:आज|कल|yesterday|today)?\s*([\u0900-\u097Fa-zA-Z0-9\s&.]{2,35}?)\s+(?:से|की\s+तरफ\s+से|from)\b/i) || [])[1] || '').trim() : ''),
+        newEmpName: parsedNewEmpName, newEmpCode: parsedNewEmpCode, newItemName: parsedNewItemName, newItemCode: parsedNewItemCode, newItemUnit: parsedNewItemUnit, remarks: `Voice: ${rawText}` };
     }
 
     function toggleVpFields() {
@@ -4963,6 +4997,7 @@
       document.getElementById('vpFailWrap').style.display = isTest ? '' : 'none';
       document.getElementById('vpRejSection').style.display = isTest ? '' : 'none';
       document.getElementById('vpShiftWrap').style.display = (tp === 'replacement' || isTheka || isStore) ? 'none' : '';
+      if (document.getElementById('vpReplPartyWrap')) document.getElementById('vpReplPartyWrap').style.display = (tp === 'replacement') ? '' : 'none';
       document.getElementById('vpMotorWrap').style.display = (isTheka || isStore) ? 'none' : '';
       document.getElementById('vpWorkWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpRateWrap').style.display = isTheka ? '' : 'none';
@@ -4989,6 +5024,7 @@
       document.getElementById('vpPass').value = p.passQty;
       document.getElementById('vpFail').value = p.failQty;
       document.getElementById('vpRemarks').value = p.remarks;
+      if (document.getElementById('vpReplParty')) document.getElementById('vpReplParty').value = p.replacedFor || '';
       if (document.getElementById('vpNewEmpName')) document.getElementById('vpNewEmpName').value = p.newEmpName || '';
       if (document.getElementById('vpNewEmpCode')) document.getElementById('vpNewEmpCode').value = p.newEmpCode || '';
       if (document.getElementById('vpNewItemName')) document.getElementById('vpNewItemName').value = p.newItemName || '';
@@ -5283,7 +5319,7 @@
         addAudit('CREATE', 'Production (Voice)', rec.id, `${motorName(mId)} Qty: ${qty} on ${dt}`);
       } else if (tp === 'replacement') {
         const rec = {
-          id: genId('RPL'), date: dt, motorId: mId, qty, replacedFor: '', operatorName: 'Voice Entry',
+          id: genId('RPL'), date: dt, motorId: mId, qty, replacedFor: (document.getElementById('vpReplParty') ? document.getElementById('vpReplParty').value.trim() : ''), operatorName: 'Voice Entry',
           remarks: rem, createdAt: ts, updatedAt: ts
         };
         state.replacements.unshift(rec);
@@ -8677,6 +8713,152 @@
         navigator.clipboard.writeText(txt).catch(() => {});
       }
       showToast('📲 WhatsApp डेली रिपोर्ट तैयार है!', 'success');
+    });
+
+
+    // ==================== v3.5 LIVE: PARTY-WISE REPLACEMENT & MODEL-WISE FAULT ANALYTICS ====================
+    function getPartyAndFaultAnalyticsData() {
+      const rangeVal = (document.getElementById('anaRangeSelect') && document.getElementById('anaRangeSelect').value) || '30';
+      const fromDt = rangeVal === 'ALL' ? '0000-00-00' : shiftDate(TODAY_STR, -(parseInt(rangeVal, 10) - 1));
+
+      // 1. Party-wise Replacement
+      const partyMap = {};
+      for (const r of (state.replacements || [])) {
+        if (r.date < fromDt) continue;
+        const party = (r.replacedFor || '').trim() || 'Direct / Unspecified Party';
+        if (!partyMap[party]) partyMap[party] = { party, totalQty: 0, motors: {} };
+        const q = Number(r.qty || 0);
+        const mNm = motorName(r.motorId);
+        partyMap[party].totalQty += q;
+        partyMap[party].motors[mNm] = (partyMap[party].motors[mNm] || 0) + q;
+      }
+      const partyRows = Object.values(partyMap).sort((a, b) => b.totalQty - a.totalQty);
+
+      // 2. Model-wise Faults
+      const modelMap = {};
+      for (const tRec of (state.testings || [])) {
+        if (tRec.date < fromDt) continue;
+        const mNm = motorName(tRec.motorId);
+        if (!modelMap[mNm]) modelMap[mNm] = { motor: mNm, tested: 0, fail: 0, faults: {} };
+        modelMap[mNm].tested += Number(tRec.totalTested || 0);
+        modelMap[mNm].fail += Number(tRec.failQty || 0);
+        for (const rj of (tRec.rejections || [])) {
+          const fq = Number(rj.qty || 0);
+          if (fq <= 0) continue;
+          const catObj = (state.rejections || []).find(c => c.id === rj.categoryId);
+          const cNm = catObj ? (state.settings.lang === 'hi' && catObj.nameHi ? catObj.nameHi : catObj.name) : rj.categoryId;
+          modelMap[mNm].faults[cNm] = (modelMap[mNm].faults[cNm] || 0) + fq;
+        }
+      }
+      const modelRows = Object.values(modelMap).map(m => {
+        const sortedFaults = Object.entries(m.faults).sort((a, b) => b[1] - a[1]);
+        const failPct = m.tested > 0 ? (m.fail / m.tested) * 100 : 0;
+        return {
+          ...m,
+          failPct,
+          topFault: sortedFaults[0] ? `${sortedFaults[0][0]} (${sortedFaults[0][1]})` : 'None',
+          faultSummary: sortedFaults.map(([k, v]) => `${k}: ${v}`).join(', ') || '—'
+        };
+      }).sort((a, b) => b.fail - a.fail || b.failPct - a.failPct);
+
+      return { partyRows, modelRows, rangeLabel: rangeVal === 'ALL' ? 'All Time' : `Last ${rangeVal} Days` };
+    }
+
+    function renderPartyAndFaultAnalytics() {
+      const pEl = document.getElementById('anaPartyBars');
+      const mEl = document.getElementById('anaModelFaultBars');
+      const aEl = document.getElementById('anaSmartAlerts');
+      if (!pEl || !mEl) return;
+
+      const { partyRows, modelRows } = getPartyAndFaultAnalyticsData();
+
+      // Smart Alerts
+      const alertsHtml = [];
+      if (partyRows.length > 0 && partyRows[0].totalQty > 0) {
+        const topP = partyRows[0];
+        const topMot = Object.entries(topP.motors).sort((a, b) => b[1] - a[1])[0];
+        alertsHtml.push(`<div class="alert-box alert-warn" style="margin-bottom:6px;">🔔 <strong>रिप्लेसमेंट अलर्ट:</strong> सबसे ज़्यादा रिप्लेसमेंट <b>${esc(topP.party)}</b> से आ रही हैं (${topP.totalQty} मोटर${topMot ? `, मुख्यतः ${esc(topMot[0])}: ${topMot[1]}` : ''})।</div>`);
+      }
+      const topFaultModel = modelRows.find(m => m.fail > 0);
+      if (topFaultModel) {
+        alertsHtml.push(`<div class="alert-box alert-danger" style="margin-bottom:6px;">🔧 <strong>फॉल्ट अलर्ट:</strong> <b>${esc(topFaultModel.motor)}</b> में सबसे ज़्यादा फॉल्ट हैं — ${topFaultModel.fail} फेल (${topFaultModel.failPct.toFixed(1)}%), मुख्य कारण: <b>${esc(topFaultModel.topFault)}</b>।</div>`);
+      }
+      if (aEl) aEl.innerHTML = alertsHtml.join('');
+
+      // Party Bars
+      if (!partyRows.length) {
+        pEl.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;">इस अवधि में कोई रिप्लेसमेंट डेटा नहीं है।</div>';
+      } else {
+        const maxP = Math.max(1, partyRows[0].totalQty);
+        pEl.innerHTML = partyRows.slice(0, 8).map(p => {
+          const pct = Math.round((p.totalQty / maxP) * 100);
+          const motTxt = Object.entries(p.motors).sort((a,b) => b[1]-a[1]).map(([k,v]) => `${k}: ${v}`).join(', ');
+          return `<div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;">
+              <strong>${esc(p.party)}</strong>
+              <span style="font-weight:700;color:#7c3aed;">${p.totalQty} मोटर</span>
+            </div>
+            <div style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:3px;">
+              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#7c3aed,#ec4899);"></div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);">${esc(motTxt)}</div>
+          </div>`;
+        }).join('');
+      }
+
+      // Model Fault Bars
+      if (!modelRows.length) {
+        mEl.innerHTML = '<div style="color:var(--text-muted);font-size:12.5px;">इस अवधि में कोई टेस्टिंग डेटा नहीं है।</div>';
+      } else {
+        const maxF = Math.max(1, ...modelRows.map(x => x.fail));
+        mEl.innerHTML = modelRows.slice(0, 8).map(m => {
+          const pct = Math.round((m.fail / maxF) * 100);
+          return `<div style="margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;">
+              <strong>${esc(m.motor)}</strong>
+              <span style="font-weight:700;color:#dc2626;">${m.fail} फेल / ${m.tested} टेस्ट (${m.failPct.toFixed(1)}%)</span>
+            </div>
+            <div style="height:7px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:3px;">
+              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,#ef4444,#f59e0b);"></div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-muted);">फॉल्ट: ${esc(m.faultSummary)}</div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    document.getElementById('anaRangeSelect').addEventListener('change', renderPartyAndFaultAnalytics);
+    document.getElementById('anaXlsxBtn').addEventListener('click', () => {
+      const { partyRows, modelRows } = getPartyAndFaultAnalyticsData();
+      const s1 = buildWorksheetXml(
+        ['Party / Dealer', 'Total Replacement Qty', 'Motor Breakdown'],
+        partyRows.map(p => [p.party, p.totalQty, Object.entries(p.motors).map(([k,v]) => `${k}: ${v}`).join('; ')]),
+        [1]
+      );
+      const s2 = buildWorksheetXml(
+        ['Motor Model', 'Total Tested', 'Fail Qty', 'Fail %', 'Top Fault', 'All Faults Breakdown'],
+        modelRows.map(m => [m.motor, m.tested, m.fail, Number(m.failPct.toFixed(1)), m.topFault, m.faultSummary]),
+        [1, 2]
+      );
+      const fname = `MAHA_PARTY_FAULT_ANALYTICS_${TODAY_STR}.xlsx`;
+      downloadBlob(packageSheetsToXlsxBlob([{ name: 'Party_Replacement', xml: s1 }, { name: 'Model_Faults', xml: s2 }]), fname);
+      showToast(`✅ Excel डाउनलोड: ${fname}`, 'success');
+    });
+    document.getElementById('anaPdfBtn').addEventListener('click', () => {
+      const { partyRows, modelRows, rangeLabel } = getPartyAndFaultAnalyticsData();
+      const rows = [
+        ...partyRows.map(p => ['Replacement Party', p.party, String(p.totalQty) + ' pcs', Object.entries(p.motors).map(([k,v]) => `${k}: ${v}`).join(', ')]),
+        ...modelRows.map(m => ['Model Fault', m.motor, `${m.fail}/${m.tested} (${m.failPct.toFixed(1)}%)`, m.faultSummary])
+      ];
+      const bytes = generateA4PdfBytes({
+        title: 'MAHA INDUSTRIES - Party Replacement & Model Faults',
+        subtitle: `Range: ${rangeLabel} | Generated: ${TODAY_STR}`,
+        headers: ['Type', 'Party / Model', 'Qty / Fail %', 'Details / Faults'],
+        rows,
+        summaryLines: [`Parties: ${partyRows.length} | Models Analyzed: ${modelRows.length}`]
+      });
+      downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `MAHA_PARTY_FAULT_${TODAY_STR}.pdf`);
+      showToast('✅ PDF डाउनलोड हो गई!', 'success');
     });
 
     async function initApp() {
