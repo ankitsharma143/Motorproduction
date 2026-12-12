@@ -1081,6 +1081,75 @@
     }
 
 
+    .quick-cmd-bar {
+      background: linear-gradient(135deg, rgba(37,99,235,0.08), rgba(15,118,110,0.08));
+      border: 1.5px solid rgba(37,99,235,0.22);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .quick-cmd-bar input {
+      flex: 1;
+      min-width: 210px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13.5px;
+    }
+    .select-filter-input {
+      margin-bottom: 5px;
+      padding: 6px 10px !important;
+      font-size: 12.5px !important;
+      min-height: 32px !important;
+      border-radius: 8px !important;
+      background: var(--surface-2) !important;
+    }
+    .voice-mode-chips {
+      display: flex;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin: 10px auto 8px;
+      max-width: 680px;
+    }
+    .vchip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.32);
+      background: rgba(255,255,255,0.14);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .vchip.active {
+      background: #fff;
+      color: #1e3a8a;
+      border-color: #fff;
+    }
+    .voice-mode-hint {
+      font-size: 12px;
+      background: rgba(0,0,0,0.22);
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .recent-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .recent-row:last-child { border-bottom: none; }
     .back-btn {
       display: inline-flex;
       align-items: center;
@@ -1325,9 +1394,14 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.3 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v3.4 Live</span>
           </div>
 
+          <div class="quick-cmd-bar">
+            <input type="text" id="dashQuickCmdInput" placeholder="🎤 बोलें या लिखें... (जैसे: अर्जुन Iron Flep 200 या मोटर 9 24 50 टेस्ट 45 पास)" />
+            <button type="button" class="btn btn-voice btn-sm" id="dashQuickMicBtn">🎤 बोलें</button>
+            <button type="button" class="btn btn-primary btn-sm" id="dashQuickGoBtn">⚡ जाँचें व सेव करें</button>
+          </div>
           <div class="alert-strip" id="dashAlerts"></div>
 
           <div class="kpi-grid" id="dashKpis"></div>
@@ -1404,6 +1478,14 @@
               </div>
             </div>
           </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+              <div class="card-title">⚡ आज की ताज़ा एंट्रियाँ (Recent Activity)</div>
+              <button type="button" class="btn btn-sm" id="dashWhatsappBtn" style="background:#16a34a;color:#fff;border-color:#16a34a;">📲 WhatsApp डेली रिपोर्ट भेजें</button>
+            </div>
+            <div class="card-body" id="dashRecentFeed"></div>
+          </div>
         </section>
 
         <!-- 2. VOICE ENTRY VIEW -->
@@ -1429,6 +1511,15 @@
               <button type="button" class="listen-guide-btn" id="voiceStopAudioBtn" style="display:none;background:rgba(239,68,68,0.35);">⏹ <span data-i18n="stopAudioBtn">आवाज़ रोकें</span></button>
             </div>
 
+            <div class="voice-mode-chips" id="voiceModeChips">
+              <button type="button" class="vchip active" data-vmode="auto">🤖 Auto</button>
+              <button type="button" class="vchip" data-vmode="production">🏭 प्रोडक्शन</button>
+              <button type="button" class="vchip" data-vmode="replacement">🔄 रिप्लेसमेंट</button>
+              <button type="button" class="vchip" data-vmode="testing">✅ टेस्टिंग + फॉल्ट</button>
+              <button type="button" class="vchip" data-vmode="theka">👷 ठेका काम</button>
+              <button type="button" class="vchip" data-vmode="store">📦 स्टोर इश्यू</button>
+            </div>
+            <div class="voice-mode-hint" id="voiceModeHint">उदाहरण: "आज मोटर 9 24 की 50 मोटर टेस्ट हुईं, 45 पास, 5 फेल, 3 में हाई एम्पियर"</div>
             <div class="voice-controls-row">
               <button class="mic-big" id="bigMicBtn" aria-label="Start Voice">
                 <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
@@ -4483,6 +4574,7 @@
       `;
 
       renderTrendChart(d, dashTrendDays);
+      if (typeof renderDashRecentFeed === 'function') renderDashRecentFeed(d);
     }
 
     function renderTrendChart(endDate, days) {
@@ -4856,6 +4948,7 @@
         const dm = qtyStr.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|gram|पीस|pcs|piece|लीटर|liter|मीटर|meter|रोल|roll|बॉक्स|box|सेट|set)?/i);
         if (dm) qty = parseFloat(dm[1]);
       }
+      if (typeof voiceModeLock !== 'undefined' && voiceModeLock && voiceModeLock !== 'auto') type = voiceModeLock;
       return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, newEmpName: parsedNewEmpName, newEmpCode: parsedNewEmpCode, newItemName: parsedNewItemName, newItemCode: parsedNewItemCode, newItemUnit: parsedNewItemUnit, remarks: `Voice: ${rawText}` };
     }
 
@@ -8471,6 +8564,119 @@
       });
       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `MAHA_${ewmMode}_${TODAY_STR}.pdf`);
       showToast('✅ PDF डाउनलोड हो गई!', 'success');
+    });
+
+
+    // ==================== v3.4 LIVE: CLEAN UI & PRODUCTIVITY UPGRADES ====================
+    let voiceModeLock = 'auto';
+    const VOICE_MODE_HINTS = {
+      auto: 'उदाहरण: "आज मोटर 9 24 की 50 मोटर टेस्ट हुईं, 45 पास, 5 फेल, 3 में हाई एम्पियर"',
+      production: '🏭 बोलें: "आज मोटर 9 24 की 150 मोटर बनी हैं"',
+      replacement: '🔄 बोलें: "आज मोटर 9 12 के 10 पीस रिप्लेसमेंट में आए"',
+      testing: '✅ बोलें: "आज मोटर 9 24 की 50 टेस्ट, 45 पास, 5 फेल, 3 हाई एम्पियर, 2 वाइंडिंग फॉल्ट"',
+      theka: '👷 बोलें: "आज अर्जुन ने Iron Flep के 200 पीस किए" (या "आरती और आशा ने मिलकर...")',
+      store: '📦 बोलें: "आज अर्जुन को 5 किलो कॉपर वायर इश्यू किया"'
+    };
+
+    document.querySelectorAll('#voiceModeChips .vchip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        voiceModeLock = btn.getAttribute('data-vmode') || 'auto';
+        document.querySelectorAll('#voiceModeChips .vchip').forEach(b => b.classList.toggle('active', b === btn));
+        const hEl = document.getElementById('voiceModeHint');
+        if (hEl) hEl.textContent = VOICE_MODE_HINTS[voiceModeLock] || VOICE_MODE_HINTS.auto;
+      });
+    });
+
+    // Dashboard Quick Speak / Type Bar
+    document.getElementById('dashQuickGoBtn').addEventListener('click', () => {
+      const txt = (document.getElementById('dashQuickCmdInput').value || '').trim();
+      if (!txt) { showToast('कृपया पहले कुछ लिखें या बोलें।', 'warn'); return; }
+      switchView('voice');
+      document.getElementById('voiceTranscriptInput').value = txt;
+      parseAndShowVoicePreview(txt);
+    });
+    document.getElementById('dashQuickCmdInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('dashQuickGoBtn').click(); }
+    });
+    document.getElementById('dashQuickMicBtn').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { switchView('voice'); showToast('वॉइस स्टूडियो में माइक बटन दबाएं।', 'info'); return; }
+      const rec = new SR();
+      rec.lang = 'hi-IN';
+      showToast('🎤 बोलें... (जैसे: "अर्जुन Iron Flep 200" या "मोटर 9 24 50 टेस्ट 45 पास")', 'info');
+      rec.onresult = (ev) => {
+        const spoken = (ev.results[0][0].transcript || '').trim();
+        document.getElementById('dashQuickCmdInput').value = spoken;
+        switchView('voice');
+        document.getElementById('voiceTranscriptInput').value = spoken;
+        parseAndShowVoicePreview(spoken);
+      };
+      rec.onerror = () => showToast('आवाज़ नहीं मिली, कृपया दोबारा बोलें।', 'warn');
+      rec.start();
+    });
+
+    // Searchable Select Helper (adds instant search box above long dropdowns without breaking IDs)
+    function attachSelectSearch(selectId, placeholder) {
+      const sel = document.getElementById(selectId);
+      if (!sel || !sel.parentNode || sel.previousElementSibling && sel.previousElementSibling.classList && sel.previousElementSibling.classList.contains('select-filter-input')) return;
+      const inp = document.createElement('input');
+      inp.type = 'search';
+      inp.className = 'select-filter-input';
+      inp.placeholder = placeholder || '🔍 नाम या कोड लिखकर खोजें...';
+      inp.addEventListener('input', () => {
+        const q = normWorkName(inp.value);
+        let firstMatchVal = null;
+        Array.from(sel.options || []).forEach(opt => {
+          const match = !q || normWorkName(opt.textContent + ' ' + opt.value).includes(q);
+          opt.hidden = !match;
+          if (match && firstMatchVal === null && opt.value !== '') firstMatchVal = opt.value;
+        });
+        if (q && firstMatchVal !== null && sel.value !== firstMatchVal) {
+          sel.value = firstMatchVal;
+          sel.dispatchEvent(new Event('change'));
+        }
+      });
+      sel.parentNode.insertBefore(inp, sel);
+    }
+
+    ['prodMotor', 'replMotor', 'testMotor', 'thekaWork', 'thekaMotor', 'storeItem', 'storeEmp', 'vpMotor', 'vpWork', 'vpStoreItem', 'vpStoreEmp', 'emDefaultWork'].forEach(id => {
+      attachSelectSearch(id, '🔍 नाम या कोड से खोजें...');
+    });
+
+    // Dashboard Recent Activity Feed & 1-Tap WhatsApp Report
+    function renderDashRecentFeed(d) {
+      const box = document.getElementById('dashRecentFeed');
+      if (!box) return;
+      const dt = d || (document.getElementById('dashDate') && document.getElementById('dashDate').value) || TODAY_STR;
+      const items = [];
+      (state.productions || []).filter(x => x.date === dt).forEach(x => items.push({ ts: x.createdAt || dt, badge: '🏭 प्रोडक्शन', txt: `${motorName(x.motorId)} — ${x.qty} मोटर (${x.shift || ''})`, view: 'production' }));
+      (state.replacements || []).filter(x => x.date === dt).forEach(x => items.push({ ts: x.createdAt || dt, badge: '🔄 रिप्लेसमेंट', txt: `${motorName(x.motorId)} — ${x.qty} मोटर`, view: 'replacement' }));
+      (state.testings || []).filter(x => x.date === dt).forEach(x => items.push({ ts: x.createdAt || dt, badge: '✅ टेस्टिंग', txt: `${motorName(x.motorId)} — कुल ${x.totalTested} (पास ${x.passQty}, फेल ${x.failQty})`, view: 'testing' }));
+      (state.thekaEntries || []).filter(x => x.date === dt).forEach(x => items.push({ ts: x.createdAt || dt, badge: '👷 ठेका', txt: `${(x.employeeIds||[]).map(empName).join(', ')} • ${workLabel(x.workId)} (${x.qty} pcs = ₹${Math.round(x.totalAmount||0)})`, view: 'theka' }));
+      (state.storeIssues || []).filter(x => x.date === dt).forEach(x => items.push({ ts: x.createdAt || dt, badge: '📦 स्टोर', txt: `${empName(x.employeeId)} • ${rawShort(x.itemId)} (${x.qty} ${x.unit || ''})`, view: 'store' }));
+
+      items.sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+      const top5 = items.slice(0, 5);
+      if (!top5.length) {
+        box.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">इस तारीख की कोई एंट्री अभी दर्ज नहीं है। ऊपर "बोलें या लिखें" से तुरंत एंट्री जोड़ें!</div>';
+        return;
+      }
+      box.innerHTML = top5.map(it => `
+        <div class="recent-row">
+          <div><span class="badge badge-gray" style="margin-right:6px;">${it.badge}</span> ${esc(it.txt)}</div>
+          <button type="button" class="btn btn-sm" onclick="document.querySelector('[data-view=\'${it.view}\']').click()">खोलें →</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('dashWhatsappBtn').addEventListener('click', () => {
+      const txt = buildShareSummaryText();
+      const url = 'https://wa.me/?text=' + encodeURIComponent(txt);
+      try { window.open(url, '_blank'); } catch(_) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).catch(() => {});
+      }
+      showToast('📲 WhatsApp डेली रिपोर्ट तैयार है!', 'success');
     });
 
     async function initApp() {
