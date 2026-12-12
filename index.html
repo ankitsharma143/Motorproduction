@@ -1242,6 +1242,7 @@
       <div class="sidebar-footer">
         <div class="offline-pill"><span class="offline-dot"></span><span data-i18n="offlineReady">ऑफ़लाइन-रेडी (IndexedDB)</span></div>
         <div id="storageInfo">Local Storage Active</div>
+        <button type="button" id="manualSyncBtn" style="margin-top:6px;padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.22);background:rgba(255,255,255,0.08);color:#e2e8f0;font-size:11px;cursor:pointer;width:100%;">🔄 सिंक चेक करें (Sync Now)</button>
         <div class="sidebar-dev">
           Developed by <strong>Ankit Sharma</strong><br/>
           📞 <a href="tel:7500343487">7500343487</a>
@@ -1324,7 +1325,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v2.6 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v2.8 Live</span>
           </div>
 
           <div class="alert-strip" id="dashAlerts"></div>
@@ -1487,6 +1488,7 @@
                     <option value="testing">Testing Entry</option>
                     <option value="theka">Piece-Rate / Theka Work (ठेका काम)</option>
                     <option value="store">Raw Material Store Issue (स्टोर इश्यू)</option>
+                    <option value="employee">New Employee (नया कर्मचारी जोड़ें)</option>
                   </select>
                 </div>
                 <div class="form-group">
@@ -1512,6 +1514,14 @@
                 <div class="form-group" id="vpStoreEmpWrap" style="display:none;">
                   <label data-i18n="employeeNameCol">कर्मचारी नाम</label>
                   <select id="vpStoreEmp"></select>
+                </div>
+                <div class="form-group" id="vpNewEmpNameWrap" style="display:none;">
+                  <label>नया कर्मचारी नाम (Employee Name) *</label>
+                  <input type="text" id="vpNewEmpName" placeholder="उदा. सोनू शर्मा" />
+                </div>
+                <div class="form-group" id="vpNewEmpCodeWrap" style="display:none;">
+                  <label>कोड / मोबाइल (Code / Phone)</label>
+                  <input type="text" id="vpNewEmpCode" placeholder="e.g. EMP-06 या 9876543210" />
                 </div>
                 <div class="form-group" id="vpQtyWrap">
                   <label data-i18n="colQty">संख्या (Quantity)</label>
@@ -2674,7 +2684,15 @@
           <!-- F. Employee Master -->
           <div class="master-panel" id="mpanel-employees" style="display:none;">
             <div class="card">
-              <div class="card-header"><div class="card-title" data-i18n="addEmpTitle">ठेका कर्मचारी मास्टर (Employee Master)</div></div>
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div class="card-title" data-i18n="addEmpTitle">ठेका कर्मचारी मास्टर (Employee Master)</div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <input type="file" id="emExcelInput" accept=".xlsx,.csv" style="display:none;" />
+                  <button type="button" class="btn btn-sm" id="emExcelBtn" style="background:#0f766e;color:#fff;border-color:#0f766e;">📥 Excel से कर्मचारी इम्पोर्ट करें (.xlsx / .csv)</button>
+                  <button type="button" class="btn btn-sm" id="emVoiceBtn" style="background:#dc2626;color:#fff;border-color:#dc2626;">🎤 बोलकर जोड़ें</button>
+                </div>
+              </div>
+              <div id="emExcelStatus" style="display:none;padding:8px 16px;background:#f0fdf4;border-bottom:1px solid #bbf7d0;font-size:12.5px;color:#166534;"></div>
               <div class="card-body">
                 <form id="empMasterForm">
                   <input type="hidden" id="emId" />
@@ -3500,13 +3518,7 @@
         { id: 'WRK-05', name: 'Painting & Packing', nameHi: 'पेंटिंग व पैकिंग', code: 'WRK-05', rate: 18, status: 'Active', description: 'Final spray paint and box packing', createdAt: ts, updatedAt: ts }
       ];
 
-      const employees = [
-        { id: 'EMP-01', name: 'राजेश कुमार', code: 'EMP-01', defaultWorkId: 'WRK-01', createdAt: ts, updatedAt: ts },
-        { id: 'EMP-02', name: 'अमित शर्मा', code: 'EMP-02', defaultWorkId: 'WRK-03', createdAt: ts, updatedAt: ts },
-        { id: 'EMP-03', name: 'विकास यादव', code: 'EMP-03', defaultWorkId: 'WRK-02', createdAt: ts, updatedAt: ts },
-        { id: 'EMP-04', name: 'मनोज पटेल', code: 'EMP-04', defaultWorkId: 'WRK-04', createdAt: ts, updatedAt: ts },
-        { id: 'EMP-05', name: 'दीपक वर्मा', code: 'EMP-05', defaultWorkId: 'WRK-05', createdAt: ts, updatedAt: ts }
-      ];
+      const employees = SEEDED_REAL_EMPLOYEES.map(e => ({ ...e, createdAt: ts, updatedAt: ts }));
 
       const thekaEntries = [
         {
@@ -4559,7 +4571,18 @@
         }
       }
       let type = 'production';
-      if (/(टेस्ट|test|पास|pass|फेल|fail|रिजेक्ट|reject)/.test(norm)) {
+      let parsedNewEmpName = '';
+      let parsedNewEmpCode = '';
+      if (/(नया कर्मचारी|नए कर्मचारी|कर्मचारी जोड़|कर्मचारी सेव|add employee|new employee|new worker|add worker)/.test(norm)) {
+        type = 'employee';
+        let cleaned = text.replace(/(नया कर्मचारी|नए कर्मचारी|कर्मचारी जोड़ो|कर्मचारी जोड़ें|कर्मचारी सेव करो|कर्मचारी सेव|जोड़ो|सेव करो|add employee|new employee|new worker|add worker)/gi, ' ').trim();
+        const codeMatch = cleaned.match(/\b(EMP[-\s]?\d+|\d{10})\b/i);
+        if (codeMatch) {
+          parsedNewEmpCode = codeMatch[1].replace(/\s+/g, '').toUpperCase();
+          cleaned = cleaned.replace(codeMatch[0], ' ').replace(/(कोड|code|मोबाइल|phone|नंबर|number)/gi, ' ').trim();
+        }
+        parsedNewEmpName = cleaned.replace(/\s+/g, ' ').trim();
+      } else if (/(टेस्ट|test|पास|pass|फेल|fail|रिजेक्ट|reject)/.test(norm)) {
         type = 'testing';
       } else if (/(रिप्लेसमेंट|replacement|रिप्लेस|बदले|वापस)/.test(norm)) {
         type = 'replacement';
@@ -4658,7 +4681,7 @@
         const dm = qtyStr.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|gram|पीस|pcs|piece|लीटर|liter|मीटर|meter|रोल|roll|बॉक्स|box|सेट|set)?/i);
         if (dm) qty = parseFloat(dm[1]);
       }
-      return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, remarks: `Voice: ${rawText}` };
+      return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, newEmpName: parsedNewEmpName, newEmpCode: parsedNewEmpCode, remarks: `Voice: ${rawText}` };
     }
 
     function toggleVpFields() {
@@ -4666,6 +4689,7 @@
       const isTest = tp === 'testing';
       const isTheka = tp === 'theka';
       const isStore = tp === 'store';
+      const isEmp = tp === 'employee';
       document.getElementById('vpPassWrap').style.display = isTest ? '' : 'none';
       document.getElementById('vpFailWrap').style.display = isTest ? '' : 'none';
       document.getElementById('vpRejSection').style.display = isTest ? '' : 'none';
@@ -4675,6 +4699,9 @@
       document.getElementById('vpRateWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpStoreItemWrap').style.display = isStore ? '' : 'none';
       document.getElementById('vpStoreEmpWrap').style.display = isStore ? '' : 'none';
+      document.getElementById('vpNewEmpNameWrap').style.display = isEmp ? '' : 'none';
+      document.getElementById('vpNewEmpCodeWrap').style.display = isEmp ? '' : 'none';
+      document.getElementById('vpQtyWrap').style.display = isEmp ? 'none' : '';
       document.getElementById('vpThekaEmpSection').style.display = isTheka ? 'block' : 'none';
       if (isTheka) updateVpThekaBanner();
     }
@@ -4690,6 +4717,8 @@
       document.getElementById('vpPass').value = p.passQty;
       document.getElementById('vpFail').value = p.failQty;
       document.getElementById('vpRemarks').value = p.remarks;
+      if (document.getElementById('vpNewEmpName')) document.getElementById('vpNewEmpName').value = p.newEmpName || '';
+      if (document.getElementById('vpNewEmpCode')) document.getElementById('vpNewEmpCode').value = p.newEmpCode || '';
       if (p.workId) document.getElementById('vpWork').value = p.workId;
       if (p.storeItemId) document.getElementById('vpStoreItem').value = p.storeItemId;
       if (p.employeeIds && p.employeeIds[0]) document.getElementById('vpStoreEmp').value = p.employeeIds[0];
@@ -4760,6 +4789,9 @@
           const rm = rawObj(document.getElementById('vpStoreItem').value);
           const emp = empName(document.getElementById('vpStoreEmp').value);
           sentence = `तारीख ${dt} को ${emp} को ${qty} ${rm ? rm.unit : ''} ${rm ? (rm.nameHi || rm.name) : ''} स्टोर से इश्यू किया गया है। क्या आप इसे सेव करना चाहते हैं?`;
+        } else if (tp === 'employee') {
+          const eNm = document.getElementById('vpNewEmpName').value || 'नया कर्मचारी';
+          sentence = `नया कर्मचारी ${eNm} को मास्टर लिस्ट में सेव करने के लिए तैयार है। क्या आप इसे सेव करना चाहते हैं?`;
         } else {
           sentence = `तारीख ${dt} को ${mName} की ${qty} मोटर टेस्ट हुईं, ${document.getElementById('vpPass').value} पास और ${document.getElementById('vpFail').value} फेल।`;
         }
@@ -4879,6 +4911,22 @@
       const qty = parseInt(document.getElementById('vpQty').value, 10) || 0;
       const rem = document.getElementById('vpRemarks').value.trim();
 
+      if (tp === 'employee') {
+        const empNameVal = (document.getElementById('vpNewEmpName').value || '').trim();
+        const empCodeVal = (document.getElementById('vpNewEmpCode').value || '').trim();
+        if (!empNameVal) { showToast('कृपया कर्मचारी का नाम लिखें या बोलें।', 'error'); return; }
+        const { added } = mergeEmployeesNonDestructive([{ name: empNameVal, code: empCodeVal }], false);
+        if (added > 0) {
+          await saveState();
+          renderAllDropdowns();
+          renderMasters();
+          showToast(`✅ नया कर्मचारी "${empNameVal}" सेव हो गया!`, 'success');
+        } else {
+          showToast(`ℹ️ "${empNameVal}" पहले से मौजूद है (कोई बदलाव नहीं किया गया)।`, 'info');
+        }
+        document.getElementById('voicePreviewCard').style.display = 'none';
+        return;
+      }
       if (tp === 'store') {
         const itemId = document.getElementById('vpStoreItem').value;
         const empId = document.getElementById('vpStoreEmp').value;
@@ -7029,6 +7077,8 @@
     // Pre-seeded works from Semi_Finished_Master.xlsx (75 items with sub-parts)
     const SEEDED_SF_WORKS = [{"id": "SF-1050", "name": "Base 12\" : Blue", "nameHi": "Base 12\" : Blue", "code": "SF-1050", "rate": 0, "status": "Active", "description": "Sub-parts: Blue | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1051", "name": "Base 12\" : Mitva", "nameHi": "Base 12\" : Mitva", "code": "SF-1051", "rate": 0, "status": "Active", "description": "Sub-parts: Mitva | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1048", "name": "Base 12\" : Pink", "nameHi": "Base 12\" : Pink", "code": "SF-1048", "rate": 0, "status": "Active", "description": "Sub-parts: Pink | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1049", "name": "Base 12\" : Red", "nameHi": "Base 12\" : Red", "code": "SF-1049", "rate": 0, "status": "Active", "description": "Sub-parts: Red | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1053", "name": "Iron Flep", "nameHi": "Iron Flep", "code": "SF-1053", "rate": 0.25, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1046", "name": "Jaal 12\" : Babli", "nameHi": "Jaal 12\" : Babli", "code": "SF-1046", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1044", "name": "Jaal 12\" : Lovely", "nameHi": "Jaal 12\" : Lovely", "code": "SF-1044", "rate": 0, "status": "Active", "description": "Sub-parts: Lovely | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1047", "name": "Jaal 16\" : Babli", "nameHi": "Jaal 16\" : Babli", "code": "SF-1047", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1045", "name": "Jaal 16\" : Lovely", "nameHi": "Jaal 16\" : Lovely", "code": "SF-1045", "rate": 0, "status": "Active", "description": "Sub-parts: Lovely | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1054", "name": "MN Motor Packing", "nameHi": "MN Motor Packing", "code": "SF-1054", "rate": 0.7, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1055", "name": "Peti Pack", "nameHi": "Peti Pack", "code": "SF-1055", "rate": 8.0, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1039", "name": "Pipe 12\" : Babli", "nameHi": "Pipe 12\" : Babli", "code": "SF-1039", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1041", "name": "Pipe 12\" : King", "nameHi": "Pipe 12\" : King", "code": "SF-1041", "rate": 0, "status": "Active", "description": "Sub-parts: King | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1038", "name": "Pipe 12\" : SanChi", "nameHi": "Pipe 12\" : SanChi", "code": "SF-1038", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1037", "name": "Pipe 12\" : SKN & A-One", "nameHi": "Pipe 12\" : SKN & A-One", "code": "SF-1037", "rate": 0, "status": "Active", "description": "Sub-parts: SKN & A-One | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1040", "name": "Pipe 16\" : Babli", "nameHi": "Pipe 16\" : Babli", "code": "SF-1040", "rate": 0, "status": "Active", "description": "Sub-parts: Babli | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1043", "name": "Pipe 16\" : PCS", "nameHi": "Pipe 16\" : PCS", "code": "SF-1043", "rate": 0, "status": "Active", "description": "Sub-parts: PCS | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1042", "name": "Pipe 16\" : Toofan", "nameHi": "Pipe 16\" : Toofan", "code": "SF-1042", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1063", "name": "Rotor Pressed : Babli : 12\"", "nameHi": "Rotor Pressed : Babli : 12\"", "code": "SF-1063", "rate": 0, "status": "Active", "description": "Sub-parts: Babli → 12\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1064", "name": "Rotor Pressed : Babli : 16\"", "nameHi": "Rotor Pressed : Babli : 16\"", "code": "SF-1064", "rate": 0, "status": "Active", "description": "Sub-parts: Babli → 16\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1058", "name": "Rotor Pressed Lovely : A-One & 24W", "nameHi": "Rotor Pressed Lovely : A-One & 24W", "code": "SF-1058", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1060", "name": "Rotor Pressed Lovely : King & 36W", "nameHi": "Rotor Pressed Lovely : King & 36W", "code": "SF-1060", "rate": 0, "status": "Active", "description": "Sub-parts: King & 36W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1061", "name": "Rotor Pressed Lovely : PCS & 48W", "nameHi": "Rotor Pressed Lovely : PCS & 48W", "code": "SF-1061", "rate": 0, "status": "Active", "description": "Sub-parts: PCS & 48W | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1059", "name": "Rotor Pressed Lovely : SanChi", "nameHi": "Rotor Pressed Lovely : SanChi", "code": "SF-1059", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1056", "name": "Rotor Pressed Lovely : SKN", "nameHi": "Rotor Pressed Lovely : SKN", "code": "SF-1056", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1062", "name": "Rotor Pressed Lovely : Toofan", "nameHi": "Rotor Pressed Lovely : Toofan", "code": "SF-1062", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1052", "name": "Rotor Tanke", "nameHi": "Rotor Tanke", "code": "SF-1052", "rate": 0.5, "status": "Active", "description": "Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1012", "name": "SF 1 MN : Rotor Pressed 35-10-18 : 6\"", "nameHi": "SF 1 MN : Rotor Pressed 35-10-18 : 6\"", "code": "SF-1012", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 35-10-18 → 6\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1001", "name": "SF 1 MN : Rotor Pressed 35-10-18 : 8\"", "nameHi": "SF 1 MN : Rotor Pressed 35-10-18 : 8\"", "code": "SF-1001", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 35-10-18 → 8\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1009", "name": "SF 1 MN : Rotor Pressed 40-10-18 : 9\"", "nameHi": "SF 1 MN : Rotor Pressed 40-10-18 : 9\"", "code": "SF-1009", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 40-10-18 → 9\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1020", "name": "SF 1 MN : Rotor Pressed 40-12-18 : 12\"", "nameHi": "SF 1 MN : Rotor Pressed 40-12-18 : 12\"", "code": "SF-1020", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Pressed 40-12-18 → 12\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1057", "name": "SF 3 : Com Cut (Dual)", "nameHi": "SF 3 : Com Cut (Dual)", "code": "SF-1057", "rate": 0.5, "status": "Active", "description": "Sub-parts: Com Cut (Dual) | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1008", "name": "SF 3 MN : Com Cut", "nameHi": "SF 3 MN : Com Cut", "code": "SF-1008", "rate": 0, "status": "Active", "description": "Sub-parts: Com Cut | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1011", "name": "SF 4 MN : Balancing", "nameHi": "SF 4 MN : Balancing", "code": "SF-1011", "rate": 0, "status": "Active", "description": "Sub-parts: Balancing | Level: 1 | Unit: Pcs | Type: Work only"}, {"id": "SF-1027", "name": "SF 5 MN : Flep Clean : Front 2\"", "nameHi": "SF 5 MN : Flep Clean : Front 2\"", "code": "SF-1027", "rate": 0.15, "status": "Active", "description": "Sub-parts: Flep Clean → Front 2\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1028", "name": "SF 5 MN : Flep Clean : Front 60mm", "nameHi": "SF 5 MN : Flep Clean : Front 60mm", "code": "SF-1028", "rate": 0.15, "status": "Active", "description": "Sub-parts: Flep Clean → Front 60mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1018", "name": "SF 7 MN : Thimble Punch : 10mm", "nameHi": "SF 7 MN : Thimble Punch : 10mm", "code": "SF-1018", "rate": 0.1, "status": "Active", "description": "Sub-parts: Thimble Punch → 10mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1029", "name": "SF 7 MN : Thimble Punch : 13mm", "nameHi": "SF 7 MN : Thimble Punch : 13mm", "code": "SF-1029", "rate": 0.1, "status": "Active", "description": "Sub-parts: Thimble Punch → 13mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1025", "name": "SF 8 MN : Flep Clean : Back 2\"", "nameHi": "SF 8 MN : Flep Clean : Back 2\"", "code": "SF-1025", "rate": 0.25, "status": "Active", "description": "Sub-parts: Flep Clean → Back 2\" | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1026", "name": "SF 8 MN : Flep Clean : Back 60mm", "nameHi": "SF 8 MN : Flep Clean : Back 60mm", "code": "SF-1026", "rate": 0.25, "status": "Active", "description": "Sub-parts: Flep Clean → Back 60mm | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1016", "name": "SF 10 MN : Body Gripped 2\"-18-62", "nameHi": "SF 10 MN : Body Gripped 2\"-18-62", "code": "SF-1016", "rate": 0, "status": "Active", "description": "Sub-parts: Body Gripped 2\"-18-62 | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1005", "name": "SF 10 MN : Body Gripped 60-16-66", "nameHi": "SF 10 MN : Body Gripped 60-16-66", "code": "SF-1005", "rate": 0, "status": "Active", "description": "Sub-parts: Body Gripped 60-16-66 | Level: 1 | Unit: Pcs | Type: Stock"}, {"id": "SF-1070", "name": "Rotor Wound Babli : 12\"", "nameHi": "Rotor Wound Babli : 12\"", "code": "SF-1070", "rate": 0, "status": "Active", "description": "Sub-parts: 12\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1071", "name": "Rotor Wound Babli : 16\"", "nameHi": "Rotor Wound Babli : 16\"", "code": "SF-1071", "rate": 0, "status": "Active", "description": "Sub-parts: 16\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1066", "name": "Rotor Wound Lovely : A-One & 24W", "nameHi": "Rotor Wound Lovely : A-One & 24W", "code": "SF-1066", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1068", "name": "Rotor Wound Lovely : PCS & 48W", "nameHi": "Rotor Wound Lovely : PCS & 48W", "code": "SF-1068", "rate": 0, "status": "Active", "description": "Sub-parts: PCS & 48W | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1069", "name": "Rotor Wound Lovely : SanChi", "nameHi": "Rotor Wound Lovely : SanChi", "code": "SF-1069", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1065", "name": "Rotor Wound Lovely : SKN", "nameHi": "Rotor Wound Lovely : SKN", "code": "SF-1065", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1067", "name": "Rotor Wound Lovely : Toofan", "nameHi": "Rotor Wound Lovely : Toofan", "code": "SF-1067", "rate": 0, "status": "Active", "description": "Sub-parts: Toofan | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1013", "name": "SF 2 MN : Rotor Wound : 6\" : 31N, 35T", "nameHi": "SF 2 MN : Rotor Wound : 6\" : 31N, 35T", "code": "SF-1013", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 6\" → 31N, 35T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1002", "name": "SF 2 MN : Rotor Wound : 8\"12V : 31N, 34T", "nameHi": "SF 2 MN : Rotor Wound : 8\"12V : 31N, 34T", "code": "SF-1002", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 8\"12V → 31N, 34T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1010", "name": "SF 2 MN : Rotor Wound : 8\"24V : 34N, 76T", "nameHi": "SF 2 MN : Rotor Wound : 8\"24V : 34N, 76T", "code": "SF-1010", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 8\"24V → 34N, 76T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1021", "name": "SF 2 MN : Rotor Wound : 9\"12V : 30N, 35T", "nameHi": "SF 2 MN : Rotor Wound : 9\"12V : 30N, 35T", "code": "SF-1021", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 9\"12V → 30N, 35T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1022", "name": "SF 2 MN : Rotor Wound : 9\"24V : 34N, 72T", "nameHi": "SF 2 MN : Rotor Wound : 9\"24V : 34N, 72T", "code": "SF-1022", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 9\"24V → 34N, 72T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1023", "name": "SF 2 MN : Rotor Wound : 12\"12V : 27N, 31T", "nameHi": "SF 2 MN : Rotor Wound : 12\"12V : 27N, 31T", "code": "SF-1023", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 12\"12V → 27N, 31T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1024", "name": "SF 2 MN : Rotor Wound : 12\"24V : 31N, 63T", "nameHi": "SF 2 MN : Rotor Wound : 12\"24V : 31N, 63T", "code": "SF-1024", "rate": 0, "status": "Active", "description": "Sub-parts: Rotor Wound → 12\"24V → 31N, 63T | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1014", "name": "SF 6 MN : Bearing Pressed Flep : Front 2\"", "nameHi": "SF 6 MN : Bearing Pressed Flep : Front 2\"", "code": "SF-1014", "rate": 0.15, "status": "Active", "description": "Sub-parts: Bearing Pressed Flep → Front 2\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1003", "name": "SF 6 MN : Bearing Pressed Flep : Front 60mm", "nameHi": "SF 6 MN : Bearing Pressed Flep : Front 60mm", "code": "SF-1003", "rate": 0.15, "status": "Active", "description": "Sub-parts: Bearing Pressed Flep → Front 60mm | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1015", "name": "SF 9 MN : Flep Complete : Back 2\"", "nameHi": "SF 9 MN : Flep Complete : Back 2\"", "code": "SF-1015", "rate": 1.0, "status": "Active", "description": "Sub-parts: Flep Complete → Back 2\" | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1004", "name": "SF 9 MN : Flep Complete : Back 60mm", "nameHi": "SF 9 MN : Flep Complete : Back 60mm", "code": "SF-1004", "rate": 1.0, "status": "Active", "description": "Sub-parts: Flep Complete → Back 60mm | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1017", "name": "SF 11 MN : Magnet Fitted 2\"-16-62", "nameHi": "SF 11 MN : Magnet Fitted 2\"-16-62", "code": "SF-1017", "rate": 0, "status": "Active", "description": "Sub-parts: Magnet Fitted 2\"-16-62 | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1006", "name": "SF 11 MN : Magnet Fitted 60-16-66", "nameHi": "SF 11 MN : Magnet Fitted 60-16-66", "code": "SF-1006", "rate": 0, "status": "Active", "description": "Sub-parts: Magnet Fitted 60-16-66 | Level: 2 | Unit: Pcs | Type: Stock"}, {"id": "SF-1019", "name": "SF 12 MN : Body Charged : 2\"", "nameHi": "SF 12 MN : Body Charged : 2\"", "code": "SF-1019", "rate": 0.25, "status": "Active", "description": "Sub-parts: Body Charged → 2\" | Level: 3 | Unit: Pcs | Type: Stock"}, {"id": "SF-1007", "name": "SF 12 MN : Body Charged 60-16-66", "nameHi": "SF 12 MN : Body Charged 60-16-66", "code": "SF-1007", "rate": 0.25, "status": "Active", "description": "Sub-parts: Body Charged 60-16-66 | Level: 3 | Unit: Pcs | Type: Stock"}, {"id": "SF-1073", "name": "Lovely Motor : A-One & 24W", "nameHi": "Lovely Motor : A-One & 24W", "code": "SF-1073", "rate": 0, "status": "Active", "description": "Sub-parts: A-One & 24W | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1075", "name": "Lovely Motor : King & 36W", "nameHi": "Lovely Motor : King & 36W", "code": "SF-1075", "rate": 0, "status": "Active", "description": "Sub-parts: King & 36W | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1074", "name": "Lovely Motor : SanChi", "nameHi": "Lovely Motor : SanChi", "code": "SF-1074", "rate": 0, "status": "Active", "description": "Sub-parts: SanChi | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1072", "name": "Lovely Motor : SKN", "nameHi": "Lovely Motor : SKN", "code": "SF-1072", "rate": 0, "status": "Active", "description": "Sub-parts: SKN | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1034", "name": "SF 13 MN : Motor 6\"12V", "nameHi": "SF 13 MN : Motor 6\"12V", "code": "SF-1034", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 6\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1032", "name": "SF 13 MN : Motor 8\"12V", "nameHi": "SF 13 MN : Motor 8\"12V", "code": "SF-1032", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 8\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1033", "name": "SF 13 MN : Motor 8\"24V", "nameHi": "SF 13 MN : Motor 8\"24V", "code": "SF-1033", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 8\"24V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1030", "name": "SF 13 MN : Motor 9\"12V", "nameHi": "SF 13 MN : Motor 9\"12V", "code": "SF-1030", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 9\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1031", "name": "SF 13 MN : Motor 9\"24V", "nameHi": "SF 13 MN : Motor 9\"24V", "code": "SF-1031", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 9\"24V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1035", "name": "SF 13 MN : Motor 12\"12V", "nameHi": "SF 13 MN : Motor 12\"12V", "code": "SF-1035", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 12\"12V | Level: 4 | Unit: Pcs | Type: Stock"}, {"id": "SF-1036", "name": "SF 13 MN : Motor 12\"24V", "nameHi": "SF 13 MN : Motor 12\"24V", "code": "SF-1036", "rate": 2.4, "status": "Active", "description": "Sub-parts: Motor 12\"24V | Level: 4 | Unit: Pcs | Type: Stock"}];
 
+    const SEEDED_REAL_EMPLOYEES = [{"id": "EMP-1067", "name": "Ankit Sharma", "code": "EMP-1067", "mobile": "9557360987x", "department": "", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1050", "name": "Ankur Bhaiya", "code": "EMP-1050", "mobile": "9650239346", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1069", "name": "Anurag", "code": "EMP-1069", "mobile": "9557360987x", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1008", "name": "Arjun", "code": "EMP-1008", "mobile": "9258654763", "department": "Winding", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1049", "name": "Arti Karora", "code": "EMP-1049", "mobile": "9557360987", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1016", "name": "Arti Narenderpur", "code": "EMP-1016", "mobile": "9690421506", "department": "Flep", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1042", "name": "Asha", "code": "EMP-1042", "mobile": "9536934632", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1044", "name": "Babita Sabitgarh", "code": "EMP-1044", "mobile": "8449172633", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1043", "name": "Beena", "code": "EMP-1043", "mobile": "9105761296", "department": "Body", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1010", "name": "Chintu", "code": "EMP-1010", "mobile": "7983497270", "department": "Winding", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1048", "name": "Dabbu Saini", "code": "EMP-1048", "mobile": "9557360987x", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1056", "name": "Deepak Kashyap", "code": "EMP-1056", "mobile": "9557360987x", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1009", "name": "Dev", "code": "EMP-1009", "mobile": "7535976178", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1022", "name": "Devid", "code": "EMP-1022", "mobile": "9759277356", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1024", "name": "Devraj", "code": "EMP-1024", "mobile": "7906212507", "department": "Rotor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1019", "name": "Guddi Karora", "code": "EMP-1019", "mobile": "9760055064", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1055", "name": "Guddi Sabitgarh", "code": "EMP-1055", "mobile": "9917256553", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1061", "name": "Gurvachan", "code": "EMP-1061", "mobile": "9368724908", "department": "", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1068", "name": "Junaid", "code": "EMP-1068", "mobile": "9557360987x", "department": "", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1066", "name": "Karan", "code": "EMP-1066", "mobile": "9557360987x", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1046", "name": "Komal", "code": "EMP-1046", "mobile": "9557360987x", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1027", "name": "Komal Sharma", "code": "EMP-1027", "mobile": "9557360987x", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1020", "name": "Laxmi", "code": "EMP-1020", "mobile": "8171394740", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1007", "name": "Madhu", "code": "EMP-1007", "mobile": "9634465828", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1030", "name": "Madhuri Banil", "code": "EMP-1030", "mobile": "9557360987x", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1065", "name": "Mamta 1st", "code": "EMP-1065", "mobile": "423455465132", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1063", "name": "Mamta 2nd", "code": "EMP-1063", "mobile": "9557360987x", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1036", "name": "Manju Narenderpur", "code": "EMP-1036", "mobile": "9027643858", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1041", "name": "Mohit", "code": "EMP-1041", "mobile": "9286961079", "department": "Peti", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1034", "name": "Mulchand Saini", "code": "EMP-1034", "mobile": "9720754512", "department": "Rotor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1012", "name": "Neela", "code": "EMP-1012", "mobile": "8178011916", "department": "Winding", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1003", "name": "Neetu", "code": "EMP-1003", "mobile": "7906822016", "department": "Assembly", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1057", "name": "Payal Sabitgarh", "code": "EMP-1057", "mobile": "9536934632", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1058", "name": "Prashant", "code": "EMP-1058", "mobile": "9557360987x", "department": "", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1013", "name": "Priti Narenderpur", "code": "EMP-1013", "mobile": "9762690311", "department": "Flep", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1031", "name": "Priti Saini", "code": "EMP-1031", "mobile": "9557360987x", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1037", "name": "Punam", "code": "EMP-1037", "mobile": "7248246448", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1053", "name": "Rachna", "code": "EMP-1053", "mobile": "9557360987x", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1051", "name": "Rahul Sharma", "code": "EMP-1051", "mobile": "9557360987x", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1059", "name": "Rajeev Narenderpur", "code": "EMP-1059", "mobile": "9557360987x", "department": "", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1004", "name": "Rajesh Narenderpur", "code": "EMP-1004", "mobile": "8958185773", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1060", "name": "Rakhi Sabitgarh", "code": "EMP-1060", "mobile": "9536934632", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1025", "name": "Ramvati", "code": "EMP-1025", "mobile": "8859236029", "department": "Body", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1000", "name": "Rashmi", "code": "EMP-1000", "mobile": "8650735191", "department": "Roter Test", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1018", "name": "Reena", "code": "EMP-1018", "mobile": "9758509071", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1029", "name": "Rohit Sharma", "code": "EMP-1029", "mobile": "8941970179", "department": "Rotor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1021", "name": "Rovin", "code": "EMP-1021", "mobile": "7088044316", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1015", "name": "Sadhna Mam", "code": "EMP-1015", "mobile": "7534081208", "department": "Flep", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1064", "name": "Sandeep", "code": "EMP-1064", "mobile": "9557360987x", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1006", "name": "Sandhiya Banil", "code": "EMP-1006", "mobile": "8531811902", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1039", "name": "Seema 1", "code": "EMP-1039", "mobile": "7017361406", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1005", "name": "Seema Banil", "code": "EMP-1005", "mobile": "6395882960", "department": "Assembly", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1026", "name": "Seema Magneet", "code": "EMP-1026", "mobile": "8859236029", "department": "Body", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1023", "name": "Seema Narenderpur", "code": "EMP-1023", "mobile": "8958456692", "department": "Body", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1038", "name": "Sheetal Banil", "code": "EMP-1038", "mobile": "7983278972", "department": "Flep", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1001", "name": "Shibba Sharma", "code": "EMP-1001", "mobile": "7017361406", "department": "Winding", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1002", "name": "Shivani", "code": "EMP-1002", "mobile": "7017361406", "department": "Fatta Motor Test", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1062", "name": "Shri Devi", "code": "EMP-1062", "mobile": "56466516968", "department": "", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1045", "name": "Soni", "code": "EMP-1045", "mobile": "7302033514", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1017", "name": "Suman Nrenderpur", "code": "EMP-1017", "mobile": "9897782076", "department": "Flep", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1040", "name": "Sunita", "code": "EMP-1040", "mobile": "8006428799", "department": "Body", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1052", "name": "Tekchand Saini", "code": "EMP-1052", "mobile": "9536201690", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1035", "name": "Usha", "code": "EMP-1035", "mobile": "9389354036", "department": "Motor", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1011", "name": "Veeru", "code": "EMP-1011", "mobile": "7037629332", "department": "Roter Tanke", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1054", "name": "Vikash Sharma", "code": "EMP-1054", "mobile": "9557360987", "department": "Amani", "workType": "Salary Based", "status": "Active", "defaultWorkId": ""}, {"id": "EMP-1014", "name": "Yashi", "code": "EMP-1014", "mobile": "7088298553", "department": "Carbon Punch", "workType": "Job Work", "status": "Active", "defaultWorkId": ""}];
+
     function normWorkName(s) {
       return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
     }
@@ -7323,6 +7373,159 @@
     });
 
     // F. Employee Master
+    
+    function normEmpName(s) {
+      return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function mergeEmployeesNonDestructive(incomingList, silent = false) {
+      if (!Array.isArray(state.employees)) state.employees = [];
+      const existingCodes = new Set(state.employees.map(x => String(x.code || '').trim().toUpperCase()).filter(Boolean));
+      const existingNames = new Set(state.employees.map(x => normEmpName(x.name)).filter(Boolean));
+      const ts = nowISO();
+      let added = 0, skipped = 0;
+
+      for (const item of incomingList) {
+        const name = String(item.name || '').trim();
+        if (!name) continue;
+        const code = String(item.code || '').trim().toUpperCase() || ('EMP-' + String(state.employees.length + 1).padStart(2, '0'));
+        const nName = normEmpName(name);
+        if (existingNames.has(nName) || (item.code && existingCodes.has(code))) {
+          skipped++;
+          continue;
+        }
+        let defaultWorkId = item.defaultWorkId || '';
+        if (!defaultWorkId && item.workHint) {
+          const hint = normWorkName(item.workHint);
+          const foundW = (state.works || []).find(w => normWorkName(w.name) === hint || String(w.code || '').toLowerCase() === hint);
+          if (foundW) defaultWorkId = foundW.id;
+        }
+        const rec = {
+          id: genId('EMP'),
+          name,
+          code,
+          defaultWorkId,
+          createdAt: ts,
+          updatedAt: ts
+        };
+        state.employees.push(rec);
+        existingCodes.add(code);
+        existingNames.add(nName);
+        added++;
+      }
+
+      if (!silent && added > 0) {
+        addAudit('IMPORT', 'Employee Master', 'EXCEL', `Added ${added} new employees (${skipped} existing kept unchanged)`);
+      }
+      return { added, skipped };
+    }
+
+    function extractEmployeesFromRows(rows) {
+      let headerIdx = -1;
+      let colName = -1, colCode = -1, colPhone = -1, colWork = -1;
+      for (let i = 0; i < Math.min(rows.length, 10); i++) {
+        const r = rows[i].map(x => String(x || '').trim().toLowerCase());
+        const nIdx = r.findIndex(h => h.includes('employee name') || h.includes('worker name') || h.includes('karigar') || h === 'employee' || h === 'name' || h.includes('नाम'));
+        if (nIdx >= 0) {
+          headerIdx = i;
+          colName = nIdx;
+          colCode = r.findIndex(h => h === 'code' || h.includes('emp code') || h.includes('employee code') || h === 'id');
+          colPhone = r.findIndex(h => h.includes('phone') || h.includes('mobile') || h.includes('contact') || h.includes('मोबाइल'));
+          colWork = r.findIndex(h => h.includes('department') || h.includes('काम')); if (colWork < 0) colWork = r.findIndex(h => h.includes('work'));
+          break;
+        }
+      }
+      if (colName < 0) {
+        colName = (rows[0] && /^s\.?\s*no/i.test(String(rows[0][0] || ''))) ? 1 : 0;
+        headerIdx = 0;
+      }
+      const parsed = [];
+      for (let i = headerIdx + 1; i < rows.length; i++) {
+        const row = rows[i] || [];
+        const name = String(row[colName] || '').trim();
+        if (!name || /^(employee name|worker name|name)$/i.test(name)) continue;
+        const codeVal = colCode >= 0 ? String(row[colCode] || '').trim() : '';
+        const phoneVal = colPhone >= 0 ? String(row[colPhone] || '').trim() : '';
+        const workHint = colWork >= 0 ? String(row[colWork] || '').trim() : '';
+        parsed.push({
+          name,
+          code: codeVal || phoneVal,
+          workHint
+        });
+      }
+      return parsed;
+    }
+
+    document.getElementById('emExcelBtn').addEventListener('click', () => {
+      document.getElementById('emExcelInput').click();
+    });
+    document.getElementById('emExcelInput').addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      const stEl = document.getElementById('emExcelStatus');
+      try {
+        let rows = [];
+        if (file.name.toLowerCase().endsWith('.csv')) {
+          rows = parseCsvRows(await file.text());
+        } else {
+          rows = await parseXlsxRows(await file.arrayBuffer());
+        }
+        const extracted = extractEmployeesFromRows(rows);
+        if (!extracted.length) {
+          showToast('Excel में कोई वैध कर्मचारी नाम नहीं मिला!', 'error');
+          return;
+        }
+        const { added, skipped } = mergeEmployeesNonDestructive(extracted, false);
+        if (added > 0) {
+          await saveState();
+          renderAllDropdowns();
+          renderMasters();
+        }
+        const msg = `✅ कर्मचारी Excel प्रोसेस हो गई: ${added} नए कर्मचारी जोड़े गए | ${skipped} पहले से मौजूद थे (बदलाव नहीं किया गया)।`;
+        if (stEl) { stEl.style.display = 'block'; stEl.textContent = msg; }
+        showToast(msg, 'success');
+      } catch (err) {
+        const errMsg = '❌ Excel पढ़ने में समस्या: ' + (err && err.message ? err.message : 'कृपया .xlsx या .csv फ़ाइल अपलोड करें');
+        if (stEl) { stEl.style.display = 'block'; stEl.textContent = errMsg; }
+        showToast(errMsg, 'error');
+      }
+    });
+
+    document.getElementById('emVoiceBtn').addEventListener('click', () => {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('इस ब्राउज़र में माइक उपलब्ध नहीं है।', 'warn');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'hi-IN';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      showToast('🎤 बोलें... (जैसे: "सोनू शर्मा" या "महेश कुमार 9876543210")', 'info');
+      rec.onresult = (ev) => {
+        const spoken = (ev.results[0][0].transcript || '').trim();
+        let clean = spoken.replace(/(नया कर्मचारी|कर्मचारी जोड़ो|जोड़ो|सेव करो|add employee)/gi, ' ').trim();
+        const codeM = clean.match(/\b(EMP[-\s]?\d+|\d{10})\b/i);
+        if (codeM) {
+          document.getElementById('emCode').value = codeM[1].replace(/\s+/g, '').toUpperCase();
+          clean = clean.replace(codeM[0], ' ').trim();
+        }
+        document.getElementById('emName').value = clean.replace(/\s+/g, ' ').trim();
+        showToast(`✅ सुना गया: "${document.getElementById('emName').value}" — अब सहेजें दबाएं`, 'success');
+      };
+      rec.onerror = () => showToast('माइक से आवाज़ नहीं मिली, कृपया दोबारा बोलें।', 'warn');
+      rec.start();
+    });
+
+    document.getElementById('manualSyncBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('manualSyncBtn');
+      btn.textContent = '⏳ सिंक हो रहा है...';
+      await pullFromSupabase(false);
+      await pushToSupabase();
+      btn.textContent = '🔄 सिंक चेक करें (Sync Now)';
+    });
+
     function resetEmpMaster() {
       ['emId', 'emName', 'emCode'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('emDefaultWork').value = '';
@@ -7747,11 +7950,20 @@
 
     async function initApp() {
       await loadState();
+      let needSeedSave = false;
       if (!state._seededSfWorksV1) {
         const resSeed = mergeWorksNonDestructive(SEEDED_SF_WORKS, true);
         state._seededSfWorksV1 = true;
-        if (resSeed.added > 0) await saveState();
+        if (resSeed.added > 0) needSeedSave = true;
       }
+      if (!state._replacedEmpMasterV1) {
+        const tsNow = nowISO();
+        state.employees = SEEDED_REAL_EMPLOYEES.map(e => ({ ...e, createdAt: tsNow, updatedAt: tsNow }));
+        state._replacedEmpMasterV1 = true;
+        addAudit('IMPORT', 'Employee Master', 'EXCEL', `Replaced sample employees with ${state.employees.length} employees from Employee_Master.xlsx`);
+        needSeedSave = true;
+      }
+      if (needSeedSave) await saveState();
       applyTheme();
       applyLanguage();
       renderAllDropdowns();
