@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v4.1 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v4.2 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -2158,6 +2158,26 @@
                 </table>
               </div>
             </div>
+            <div class="card" style="margin-top:14px;">
+              <div class="card-header">
+                <div class="card-title">📋 विस्तृत रिपोर्ट: कर्मचारी नाम + काम + तारीख (Employee &amp; Work Detail)</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>तारीख (Date)</th>
+                      <th>कर्मचारी नाम (Employee)</th>
+                      <th>काम का नाम (Work)</th>
+                      <th class="num">पीस (Qty)</th>
+                      <th class="num">रेट (₹)</th>
+                      <th class="num">राशि (₹)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="empRepDetailTableBody"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
           <!-- Sub-tab 3: Work-Wise Report -->
@@ -2534,7 +2554,7 @@
             <div class="card">
               <div class="card-header">
                 <div class="card-title">📊 <span data-i18n="excelExportTitle">Excel Workbook Export (.xlsx)</span></div>
-                <span class="badge badge-green">13 Sheets</span>
+                <span class="badge badge-green">14 Sheets</span>
               </div>
               <div class="card-body">
                 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-i18n="excelDesc">
@@ -2554,6 +2574,7 @@
                   <li>11. Store Issue Register</li>
                   <li>12. Employee Wise Store Report</li>
                   <li>13. Item Wise Store Report</li>
+                  <li>14. Employee + Work Detail (कर्मचारी व काम)</li>
                 </ul>
                 <button class="btn btn-success btn-lg" id="downloadXlsxBtn" style="width:100%;">
                   ⬇ <span data-i18n="downloadExcelBtn">Excel (.xlsx) डाउनलोड करें</span>
@@ -4251,6 +4272,7 @@
         `🏭 Fresh Production: ${m.freshQty} | Replacement: ${m.replQty} | Total Work: ${m.totalWork}`,
         `✅ Testing: ${m.testedQty} (Pass: ${m.passQty}, Fail: ${m.failQty}, Rej: ${m.rejPct.toFixed(1)}%)`,
         `👷 Theka Work: ${thekaPcs} pcs (₹${thekaAmt.toFixed(0)})`,
+        ...thekaRows.slice(0, 15).map(r => `  • ${(r.employeeIds || []).map(empName).join(', ')} — ${workShort(r.workId)} (${r.qty} pcs, ₹${Number(r.totalAmount || 0).toFixed(0)})`),
         `📦 Store Issues Today: ${storeRows.length} entries`,
         ``,
         `📲 App Link: https://ankitsharma143.github.io/Motorproduction/`,
@@ -6231,14 +6253,19 @@
           map[eid].totalPieces += sharePcs;
           map[eid].totalAmount += shareAmt;
           const wk = workShort(x.workId);
-          if (!map[eid].workMap[wk]) map[eid].workMap[wk] = { pcs: 0, amt: 0 };
+          if (!map[eid].workMap[wk]) map[eid].workMap[wk] = { pcs: 0, amt: 0, rate: Number(x.rate || 0) };
           map[eid].workMap[wk].pcs += sharePcs;
           map[eid].workMap[wk].amt += shareAmt;
         });
       });
-      const q = (search || '').toLowerCase();
+      const q = (search || '').trim().toLowerCase();
       return Object.values(map)
-        .filter(r => (!q || r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q)))
+        .filter(r => r.entryCount > 0)
+        .filter(r => {
+          if (!q) return true;
+          const worksStr = Object.keys(r.workMap).join(' ').toLowerCase();
+          return r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || worksStr.includes(q);
+        })
         .sort((a, b) => b.totalAmount - a.totalAmount);
     }
 
@@ -6264,9 +6291,14 @@
           map[x.workId].empMap[en].amt += shareAmt;
         });
       });
-      const q = (search || '').toLowerCase();
+      const q = (search || '').trim().toLowerCase();
       return Object.values(map)
-        .filter(r => !q || `${r.name} ${r.nameHi} ${r.code}`.toLowerCase().includes(q))
+        .filter(r => r.totalPieces > 0)
+        .filter(r => {
+          if (!q) return true;
+          const empsStr = Object.keys(r.empMap).join(' ').toLowerCase();
+          return `${r.name} ${r.nameHi} ${r.code} ${empsStr}`.toLowerCase().includes(q);
+        })
         .sort((a, b) => b.totalAmount - a.totalAmount);
     }
 
@@ -6386,6 +6418,36 @@
           <td></td>
         </tr>
       `;
+
+      const detTb = document.getElementById('empRepDetailTableBody');
+      if (detTb) {
+        const ql = (q || '').trim().toLowerCase();
+        const detailRows = [];
+        getFilteredThekaEntries(from, to).forEach(x => {
+          const emps = x.employeeIds && x.employeeIds.length ? x.employeeIds : [];
+          const cnt = Math.max(1, emps.length);
+          const pcs = Number(x.qty || 0) / cnt;
+          const amt = Number(x.totalAmount || 0) / cnt;
+          const wNm = workLabel(x.workId);
+          emps.forEach(eid => {
+            const eNm = empName(eid);
+            if (ql && !`${eNm} ${wNm} ${x.date}`.toLowerCase().includes(ql)) return;
+            detailRows.push({ date: x.date, emp: eNm, work: wNm, qty: pcs, rate: Number(x.rate || 0), amt });
+          });
+        });
+        detTb.innerHTML = detailRows.length
+          ? detailRows.map(d => `
+              <tr>
+                <td>${esc(d.date)}</td>
+                <td><strong>${esc(d.emp)}</strong></td>
+                <td>${esc(d.work)}</td>
+                <td class="num"><strong>${Number(d.qty.toFixed(1))}</strong></td>
+                <td class="num">₹${d.rate}</td>
+                <td class="num" style="color:var(--success);font-weight:700;">₹${d.amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+              </tr>
+            `).join('')
+          : `<tr><td colspan="6" class="empty-state">कोई काम एंट्री नहीं मिली।</td></tr>`;
+      }
     }
 
     ['empRepFrom', 'empRepTo'].forEach(id => document.getElementById(id).addEventListener('change', renderEmployeeWiseReport));
@@ -7153,6 +7215,29 @@
           )
         },
         {
+          name: 'Employee Work Detail',
+          xml: buildWorksheetXml(
+            ['Date', 'Employee Name', 'Work Name', 'Pieces Share', 'Rate (Rs)', 'Payable (Rs)'],
+            (() => {
+              const out = [];
+              getFilteredThekaEntries(from, to).forEach(x => {
+                const emps = x.employeeIds && x.employeeIds.length ? x.employeeIds : [];
+                const cnt = Math.max(1, emps.length);
+                emps.forEach(eid => {
+                  out.push([
+                    x.date, empName(eid), workShort(x.workId),
+                    Number((Number(x.qty || 0) / cnt).toFixed(2)),
+                    Number(x.rate || 0),
+                    Number((Number(x.totalAmount || 0) / cnt).toFixed(2))
+                  ]);
+                });
+              });
+              return out;
+            })(),
+            [3, 5]
+          )
+        },
+        {
           name: 'Store Issue Register',
           xml: buildWorksheetXml(
             ['Issue ID', 'Date', 'Employee', 'Raw Material', 'Qty', 'Unit', 'Issued By', 'Remarks'],
@@ -7278,6 +7363,7 @@
       let title = 'Complete Date Range Report';
       let headers = [];
       let rows = [];
+      let colWidths = null;
       let summaryLines = [];
 
       if (reportType === 'daily_production') {
@@ -7317,32 +7403,39 @@
         rows = dRows.map(r => [r.date, String(r.freshQty), String(r.replQty), String(r.totalWork), String(r.testedQty), String(r.passQty), String(r.failQty), r.rejPct.toFixed(1) + '%']);
         summaryLines = [`Period Total Fresh: ${m.freshQty} | Repl: ${m.replQty} | Work: ${m.totalWork} | Fail: ${m.failQty}`];
       } else if (reportType === 'employee_theka') {
-        title = 'Employee Wise Piece-Rate (Theka) Report';
+        title = 'Employee + Work Piece-Rate (Theka) Report';
         const eRows = getEmployeeWiseThekaData(from, to);
-        headers = ['Code', 'Employee Name', 'Entries', 'Pieces Share', 'Payable (Rs)', 'Work Breakdown'];
-        rows = eRows.map(r => [
-          r.code || '-', r.name, String(r.entryCount), r.totalPieces.toFixed(1), 'Rs ' + r.totalAmount.toFixed(2),
-          Object.entries(r.workMap).map(([k, v]) => `${k}:${v.pcs.toFixed(0)}`).join(', ') || '-'
-        ]);
+        headers = ['Employee Name', 'Work Name', 'Pcs', 'Rate', 'Payable (Rs)'];
+        colWidths = [130, 215, 52, 52, 74];
+        rows = [];
+        eRows.forEach(r => {
+          Object.entries(r.workMap).forEach(([wk, v]) => {
+            rows.push([r.name, wk, v.pcs.toFixed(1), 'Rs ' + (v.rate || 0), 'Rs ' + v.amt.toFixed(2)]);
+          });
+        });
         const tPcs = eRows.reduce((s, r) => s + r.totalPieces, 0);
         const tAmt = eRows.reduce((s, r) => s + r.totalAmount, 0);
-        summaryLines = [`Total Employees: ${eRows.length} | Total Pieces: ${tPcs.toFixed(1)} | Total Payable: Rs ${tAmt.toFixed(2)}`];
+        summaryLines = [`Active Employees: ${eRows.length} | Total Pieces: ${tPcs.toFixed(1)} | Total Payable: Rs ${tAmt.toFixed(2)}`];
       } else if (reportType === 'work_theka') {
-        title = 'Work Wise Piece-Rate (Theka) Report';
+        title = 'Work + Employee Piece-Rate (Theka) Report';
         const wRows = getWorkWiseThekaData(from, to);
-        headers = ['Code', 'Work Name', 'Rate/Pc', 'Total Pieces', 'Total Rs', 'Employees'];
-        rows = wRows.map(r => [
-          r.code || '-', r.name, 'Rs ' + r.rate, String(r.totalPieces), 'Rs ' + r.totalAmount.toFixed(2),
-          Object.entries(r.empMap).map(([k, v]) => `${k}:${v.pcs.toFixed(0)}`).join(', ') || '-'
-        ]);
+        headers = ['Work Name', 'Employee Name', 'Rate', 'Pieces', 'Amount (Rs)'];
+        colWidths = [215, 130, 52, 52, 74];
+        rows = [];
+        wRows.forEach(r => {
+          Object.entries(r.empMap).forEach(([en, v]) => {
+            rows.push([r.name, en, 'Rs ' + r.rate, v.pcs.toFixed(1), 'Rs ' + v.amt.toFixed(2)]);
+          });
+        });
         const tPcs = wRows.reduce((s, r) => s + r.totalPieces, 0);
         const tAmt = wRows.reduce((s, r) => s + r.totalAmount, 0);
-        summaryLines = [`Total Works: ${wRows.length} | Total Pieces: ${tPcs} | Total Payout: Rs ${tAmt.toFixed(2)}`];
+        summaryLines = [`Active Works: ${wRows.length} | Total Pieces: ${tPcs} | Total Payout: Rs ${tAmt.toFixed(2)}`];
       } else if (reportType === 'theka_register') {
         title = 'Theka / Piece-Rate Work Register';
         const tRows = getFilteredThekaEntries(from, to);
-        headers = ['ID', 'Date', 'Work', 'Employees', 'Pcs', 'Rate', 'Total Rs'];
-        rows = tRows.map(x => [x.id, x.date, workShort(x.workId), (x.employeeIds || []).map(empName).join(', '), String(x.qty), 'Rs ' + x.rate, 'Rs ' + x.totalAmount]);
+        headers = ['Date', 'Employee(s)', 'Work Name', 'Pcs', 'Rate', 'Total Rs'];
+        colWidths = [62, 125, 188, 42, 46, 60];
+        rows = tRows.map(x => [x.date, (x.employeeIds || []).map(empName).join(', '), workShort(x.workId), String(x.qty), 'Rs ' + x.rate, 'Rs ' + x.totalAmount]);
         const tPcs = tRows.reduce((s, r) => s + Number(r.qty || 0), 0);
         const tAmt = tRows.reduce((s, r) => s + Number(r.totalAmount || 0), 0);
         summaryLines = [`Total Entries: ${tRows.length} | Total Pieces: ${tPcs} | Total Payable: Rs ${tAmt.toFixed(2)}`];
@@ -7375,7 +7468,7 @@
           `Rejection Breakdown: ${catSummary || 'None'}`
         ];
       }
-      return { title, rangeLabel, headers, rows, summaryLines };
+      return { title, rangeLabel, headers, rows, summaryLines, colWidths };
     }
 
     function pdfSafeAscii(s) {
@@ -7407,12 +7500,19 @@
 
         // Table Header
         let y = pageH - 102;
-        const colW = usableW / Math.max(1, dataset.headers.length);
+        const eqW = usableW / Math.max(1, dataset.headers.length);
+        const widths = (Array.isArray(dataset.colWidths) && dataset.colWidths.length === dataset.headers.length)
+          ? dataset.colWidths
+          : dataset.headers.map(() => eqW);
+        const colXs = [];
+        let accX = margin;
+        widths.forEach(w => { colXs.push(accX); accX += w; });
         cmds.push('0.89 0.91 0.94 rg', `${margin} ${y - 4} ${usableW} 18 re f`);
         cmds.push('0.1 0.1 0.1 rg');
         dataset.headers.forEach((h, i) => {
-          const x = margin + i * colW + 4;
-          cmds.push(`BT /F2 8.5 Tf ${x.toFixed(1)} ${(y + 1).toFixed(1)} Td (${pdfSafeAscii(h).slice(0, 18)}) Tj ET`);
+          const x = colXs[i] + 4;
+          const maxH = Math.max(8, Math.floor(widths[i] / 4.8));
+          cmds.push(`BT /F2 8.5 Tf ${x.toFixed(1)} ${(y + 1).toFixed(1)} Td (${pdfSafeAscii(h).slice(0, maxH)}) Tj ET`);
         });
         y -= 20;
 
@@ -7428,8 +7528,8 @@
             cmds.push('0.85 0.88 0.92 RG 0.4 w', `${margin} ${y - 4} m ${margin + usableW} ${y - 4} l S`);
             cmds.push('0.08 0.08 0.08 rg');
             r.forEach((cell, cIdx) => {
-              const x = margin + cIdx * colW + 4;
-              const maxChars = Math.max(8, Math.floor(colW / 4.8));
+              const x = colXs[cIdx] + 4;
+              const maxChars = Math.max(8, Math.floor(widths[cIdx] / 4.4));
               cmds.push(`BT /F1 8 Tf ${x.toFixed(1)} ${(y + 1).toFixed(1)} Td (${pdfSafeAscii(cell).slice(0, maxChars)}) Tj ET`);
             });
             y -= 17;
@@ -8771,7 +8871,8 @@
             pcs: Number(u.pcs.toFixed(1)),
             amt: Number(u.amt.toFixed(0))
           };
-        }).filter(r => !q || normWorkName(`${r.code} ${r.name} ${r.meta} ${r.mapped}`).includes(q));
+        }).filter(r => !q || normWorkName(`${r.code} ${r.name} ${r.meta} ${r.mapped}`).includes(q))
+          .sort((a, b) => b.pcs - a.pcs);
       } else {
         return (state.works || []).map(w => {
           const u = empUsageByWork[w.id] || { emps: {}, pcs: 0, amt: 0 };
@@ -8788,7 +8889,8 @@
             pcs: Number(u.pcs.toFixed(1)),
             amt: Number(u.amt.toFixed(0))
           };
-        }).filter(r => !q || normWorkName(`${r.code} ${r.name} ${r.meta} ${r.mapped}`).includes(q));
+        }).filter(r => !q || normWorkName(`${r.code} ${r.name} ${r.meta} ${r.mapped}`).includes(q))
+          .sort((a, b) => b.pcs - a.pcs);
       }
     }
 
