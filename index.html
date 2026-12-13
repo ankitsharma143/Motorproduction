@@ -1397,6 +1397,41 @@
     @media (max-width: 640px) {
       .erp-extra-row { grid-template-columns: 1fr 1fr; }
     }
+
+    .kiosk-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10000;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      padding: 28px;
+      overflow-y: auto;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .kiosk-overlay.open { display: flex; }
+    .kiosk-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 18px;
+      margin: 20px 0;
+    }
+    .kiosk-card {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+    }
+    .kiosk-val { font-size: 46px; font-weight: 900; margin: 8px 0; }
+    .kiosk-lbl { font-size: 14px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .role-pill-btn {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -1486,6 +1521,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
           <span data-i18n="navMasters">मास्टर प्रबंधन</span>
         </button>
+        <button class="nav-item" data-view="nextgen">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><path d="M3 14h4v4H3z"/></svg>
+          <span>स्मार्ट फैक्ट्री (QR, TDS, मशीन)</span>
+        </button>
         <button class="nav-item" data-view="audit">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           <span data-i18n="navAudit">ऑडिट, बैकअप व सेटिंग्स</span>
@@ -1528,6 +1567,8 @@
           <button class="btn btn-share" id="globalShareBtn" title="Share App & Report">
             📤 <span data-i18n="shareLabel">शेयर ऐप</span>
           </button>
+          <button class="btn role-pill-btn" id="roleSwitchBtn" title="Switch Staff Role">🔐 Owner</button>
+          <button class="btn" id="tvKioskBtn" title="Live Factory TV Display">📺 TV</button>
           <button class="btn" id="langToggleBtn">EN / हिं</button>
           <button class="btn" id="themeToggleBtn" aria-label="Theme">🌙</button>
         </div>
@@ -4499,6 +4540,139 @@
           </div>
         </section>
 
+
+        <!-- 15. NEXT-GEN SMART FACTORY (QR SERIAL, TDS, MACHINE MAINTENANCE) -->
+        <section class="view" id="view-nextgen">
+          <div class="erp-subtabs" id="ngSubtabs">
+            <button type="button" class="erp-subtab active" data-ngtab="qr">1. QR सीरियल व वारंटी</button>
+            <button type="button" class="erp-subtab" data-ngtab="tds">2. TDS व ऑटो-बैकअप</button>
+            <button type="button" class="erp-subtab" data-ngtab="machine">3. मशीन मेंटेनेंस</button>
+          </div>
+
+          <!-- 1. QR SERIAL & WARRANTY -->
+          <div class="erp-subpanel active" id="ngpanel-ng-qr">
+            <div class="grid-2">
+              <div class="card">
+                <div class="card-header"><div class="card-title">🏷️ मोटर QR / सीरियल बैच बनाएं</div></div>
+                <div class="card-body">
+                  <form id="qrBatchForm">
+                    <div class="form-grid-2">
+                      <div class="form-group"><label for="qrMotor">मोटर आइटम *</label><select id="qrMotor" required></select></div>
+                      <div class="form-group"><label for="qrPrefix">सीरियल प्रीफिक्स</label><input type="text" id="qrPrefix" value="MI-26-" required /></div>
+                      <div class="form-group"><label for="qrStartNo">शुरुआती नं.</label><input type="number" id="qrStartNo" min="1" value="101" required /></div>
+                      <div class="form-group"><label for="qrCount">संख्या (Qty, Max 50)</label><input type="number" id="qrCount" min="1" max="50" value="10" required /></div>
+                      <div class="form-group"><label for="qrWarranty">वारंटी (महीने)</label><input type="number" id="qrWarranty" min="0" value="12" /></div>
+                      <div class="form-group"><label for="qrCust">ग्राहक (वैकल्पिक)</label><select id="qrCust"></select></div>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="margin-top:10px;">⚡ सीरियल बैच जनरेट करें</button>
+                  </form>
+                </div>
+              </div>
+              <div class="card">
+                <div class="card-header"><div class="card-title">🔍 वारंटी व सीरियल जांच (Verify Claim)</div></div>
+                <div class="card-body">
+                  <div style="display:flex;gap:8px;margin-bottom:12px;">
+                    <input type="text" id="qrVerifyInput" placeholder="सीरियल नंबर लिखें (जैसे: MI-26-101)..." />
+                    <button type="button" class="btn btn-primary" id="qrVerifyBtn">जांचें</button>
+                  </div>
+                  <div id="qrVerifyResult" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;font-size:13px;color:#475569;">
+                    सीरियल नंबर डालकर जांचें कि मोटर कब बनी, किस ग्राहक को गई और वारंटी में है या नहीं।
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div class="card-title">📋 मोटर सीरियल रजिस्टर</div>
+                <button type="button" class="btn btn-sm btn-primary" id="printQrLabelsBtn">🖨️ QR स्टिकर प्रिंट करें</button>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>सीरियल नं.</th><th>मोटर</th><th>निर्माण तारीख</th><th>वारंटी</th><th>ग्राहक</th><th>स्थिति</th><th>क्रिया</th></tr></thead>
+                  <tbody id="qrSerialBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. TDS & AUTO-BACKUP -->
+          <div class="erp-subpanel" id="ngpanel-ng-tds">
+            <div class="card" id="autoBackupAlertCard" style="margin-bottom:14px;">
+              <div class="card-body" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div>
+                  <strong>🛡️ डेटा सुरक्षा व ऑटो-बैकअप स्थिति:</strong>
+                  <span id="lastBackupStatusText" style="font-size:13px;color:#475569;">जांच हो रही है...</span>
+                </div>
+                <button type="button" class="btn btn-sm btn-success" id="quickBackupNowBtn">⬇ अभी बैकअप डाउनलोड करें</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">🧾 नया TDS एंट्री (194C / 194J / 194Q)</div></div>
+              <div class="card-body">
+                <form id="tdsForm">
+                  <div class="form-grid">
+                    <div class="form-group"><label for="tdsDate">दिनांक</label><input type="date" id="tdsDate" required /></div>
+                    <div class="form-group"><label for="tdsParty">पार्टी / ठेकेदार नाम *</label><input type="text" id="tdsParty" required placeholder="पार्टी या कॉन्ट्रैक्टर का नाम" /></div>
+                    <div class="form-group"><label for="tdsPan">PAN नंबर</label><input type="text" id="tdsPan" placeholder="ABCDE1234F" /></div>
+                    <div class="form-group">
+                      <label for="tdsSection">TDS सेक्शन</label>
+                      <select id="tdsSection"><option value="194C (1%)">194C — ठेका/लेबर (1%)</option><option value="194C (2%)">194C — कंपनी ठेका (2%)</option><option value="194J (10%)">194J — प्रोफेशनल/CA (10%)</option><option value="194Q (0.1%)">194Q — खरीद (0.1%)</option></select>
+                    </div>
+                    <div class="form-group"><label for="tdsGross">कुल बिल राशि (Gross ₹) *</label><input type="number" id="tdsGross" min="1" step="0.01" required /></div>
+                    <div class="form-group"><label for="tdsPct">TDS दर (%)</label><input type="number" id="tdsPct" min="0" step="0.1" value="1" required /></div>
+                  </div>
+                  <div class="erp-calc-banner" id="tdsCalcBanner">TDS कटौती: ₹0 | नेट भुगतान: ₹0</div>
+                  <button type="submit" class="btn btn-primary">💾 TDS एंट्री सहेजें</button>
+                </form>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">📋 TDS रजिस्टर (CA रिटर्न हेतु)</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>ID</th><th>दिनांक</th><th>पार्टी</th><th>PAN</th><th>सेक्शन</th><th>Gross (₹)</th><th>TDS (₹)</th><th>Net Paid (₹)</th><th>क्रिया</th></tr></thead>
+                  <tbody id="tdsBody"></tbody>
+                  <tfoot id="tdsFoot"></tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. MACHINE MAINTENANCE -->
+          <div class="erp-subpanel" id="ngpanel-ng-machine">
+            <div class="card">
+              <div class="card-header"><div class="card-title">🔧 मशीन सर्विस व ब्रेकडाउन लॉग</div></div>
+              <div class="card-body">
+                <form id="macLogForm">
+                  <div class="form-grid">
+                    <div class="form-group"><label for="mlDate">दिनांक</label><input type="date" id="mlDate" required /></div>
+                    <div class="form-group"><label for="mlMachine">मशीन चुनें *</label><select id="mlMachine" required></select></div>
+                    <div class="form-group">
+                      <label for="mlType">कार्य प्रकार</label>
+                      <select id="mlType"><option value="Preventive Service">नियमित सर्विस (Preventive)</option><option value="Breakdown">ब्रेकडाउन / खराबी (Breakdown)</option><option value="Calibration">कैलिब्रेशन / जांच</option></select>
+                    </div>
+                    <div class="form-group"><label for="mlDowntime">डाउनटाइम (घंटे)</label><input type="number" id="mlDowntime" min="0" step="0.5" value="0" /></div>
+                    <div class="form-group"><label for="mlCost">खर्च (₹)</label><input type="number" id="mlCost" min="0" step="1" value="0" /></div>
+                    <div class="form-group"><label for="mlTech">टेक्नीशियन</label><input type="text" id="mlTech" placeholder="मैकेनिक का नाम" /></div>
+                    <div class="form-group"><label for="mlNextDue">अगली सर्विस तारीख</label><input type="date" id="mlNextDue" /></div>
+                    <div class="form-group"><label for="mlNotes">विवरण</label><input type="text" id="mlNotes" placeholder="बदले गए पार्ट्स / विवरण..." /></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">💾 मेंटेनेंस लॉग सहेजें</button>
+                </form>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">📋 मशीन मेंटेनेंस इतिहास</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>दिनांक</th><th>मशीन</th><th>प्रकार</th><th>डाउनटाइम</th><th>खर्च (₹)</th><th>टेक्नीशियन</th><th>अगली सर्विस</th><th>क्रिया</th></tr></thead>
+                  <tbody id="macLogBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <footer class="dev-footer">
           <span><strong>MahaProduction ERP</strong></span>
           <span>•</span>
@@ -4601,6 +4775,7 @@
         navPurchase: 'खरीद व सप्लायर (PO)',
         navAccounts: 'लेखा, खाता व P&L',
         navGatepass: 'गेट पास, स्क्रैप व नोट्स',
+        navNextgen: 'स्मार्ट फैक्ट्री (QR, TDS, मशीन)',
         offlineReady: "ऑफ़लाइन-रेडी (IndexedDB)",
         voiceQuick: "वॉइस एंट्री",
         backLabel: "पीछे",
@@ -4791,6 +4966,7 @@
         navPurchase: 'Purchase & Suppliers',
         navAccounts: 'Accounts & P&L',
         navGatepass: 'Gate Pass, Scrap & Notes',
+        navNextgen: 'Smart Factory (QR, TDS, Machine)',
         offlineReady: "Offline-Ready (IndexedDB)",
         voiceQuick: "Voice Entry",
         backLabel: "Back",
@@ -5529,6 +5705,7 @@
       purchase: 'navPurchase',
       accounts: 'navAccounts',
       gatepass: 'navGatepass',
+      nextgen: 'navNextgen',
       register: 'navRegister',
       itemReport: 'navItemReport',
       exports: 'navExports',
@@ -10460,6 +10637,7 @@
       else if (currentView === 'purchase') { if (window.renderPurchaseView) window.renderPurchaseView(); }
       else if (currentView === 'accounts') { if (window.renderAccountsView) window.renderAccountsView(); }
       else if (currentView === 'gatepass') { if (window.renderGatepassView) window.renderGatepassView(); }
+      else if (currentView === 'nextgen') { if (window.renderNextgenView) window.renderNextgenView(); }
       else if (currentView === 'register') renderRegisterView();
       else if (currentView === 'itemReport') renderItemReport();
       else if (currentView === 'masters') renderMasters();
@@ -11208,6 +11386,7 @@
       }
 
       if (window.initErpFinanceDefaults) window.initErpFinanceDefaults();
+      if (window.applyRoleAccess) window.applyRoleAccess();
       renderDashboard();
     }
 
@@ -12155,6 +12334,8 @@
               <td style="white-space:nowrap;">
                 ${bal > 0 ? `<button type="button" class="btn btn-sm btn-success" onclick="window.openErpSettleModal('sales','${esc(x.id)}')" title="Receive Payment">💵</button>` : ''}
                 <button type="button" class="btn btn-sm" onclick="window.printGstInvoice('${esc(x.id)}')" title="Print Invoice">🖨️</button>
+                <button type="button" class="btn btn-sm" onclick="window.downloadEwayJson('${esc(x.id)}')" title="E-Way Bill JSON">🚛</button>
+                <button type="button" class="btn btn-sm" onclick="window.sendWhatsappReminder('${esc(x.id)}')" title="WhatsApp Reminder">📲</button>
                 <button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('salesInvoices','${esc(x.id)}','renderSalesView')" title="Delete">🗑️</button>
               </td>
             </tr>`;
@@ -13495,6 +13676,22 @@
         "लाइव सिंक + ऑफ़लाइन रेडी": "Live Sync + Offline Ready",
         "⏳ सिंक हो रहा है...": "⏳ Syncing...",
         "GST बिक्री बिल सहेजा गया!": "GST Sales Invoice saved!",
+        "स्मार्ट फैक्ट्री (QR, TDS, मशीन)": "Smart Factory (QR, TDS, Machine)",
+        "1. QR सीरियल व वारंटी": "1. QR Serial & Warranty",
+        "2. TDS व ऑटो-बैकअप": "2. TDS & Auto-Backup",
+        "3. मशीन मेंटेनेंस": "3. Machine Maintenance",
+        "🏷️ मोटर QR / सीरियल बैच बनाएं": "🏷️ Generate Motor QR / Serial Batch",
+        "🔍 वारंटी व सीरियल जांच (Verify Claim)": "🔍 Verify Serial & Warranty Claim",
+        "📋 मोटर सीरियल रजिस्टर": "📋 Motor Serial Register",
+        "🖨️ QR स्टिकर प्रिंट करें": "🖨️ Print QR Stickers",
+        "🧾 नया TDS एंट्री (194C / 194J / 194Q)": "🧾 New TDS Entry (194C / 194J / 194Q)",
+        "📋 TDS रजिस्टर (CA रिटर्न हेतु)": "📋 TDS Register (For CA Return)",
+        "🔧 मशीन सर्विस व ब्रेकडाउन लॉग": "🔧 Machine Service & Breakdown Log",
+        "📋 मशीन मेंटेनेंस इतिहास": "📋 Machine Maintenance History",
+        "🔐 स्टाफ रोल लॉगिन (Role Access)": "🔐 Staff Role Login (Role Access)",
+        "कोई QR सीरियल नहीं बना है": "No QR serials generated",
+        "कोई TDS एंट्री नहीं है": "No TDS entries recorded",
+        "कोई मेंटेनेंस लॉग नहीं है": "No maintenance logs recorded",
         "4. बैंक मास्टर (Bank Master)": "4. Bank Master",
         "5. CA / GST / ITR पैक": "5. CA / GST / ITR Pack",
         "🏦 नया बैंक खाता जोड़ें (Bank Master)": "🏦 Add Bank Account (Bank Master)",
@@ -13740,12 +13937,405 @@
       mo.observe(document.body, { childList: true, subtree: true, characterData: true });
     })();
 
+
+    // ==================== NEXT-GEN SMART FACTORY (ROLES, QR SERIALS, E-WAY, WHATSAPP, TDS, MACHINE, KIOSK) ====================
+    (function initNextGenSmartFactory() {
+      ['serials', 'tdsEntries', 'machineLogs'].forEach(k => { if (!Array.isArray(state[k])) state[k] = []; });
+      if (!state.settings.rolePins) state.settings.rolePins = { Owner: '1111', Supervisor: '2222', Storekeeper: '3333', CA: '4444' };
+      if (!state.settings.activeRole) state.settings.activeRole = 'Owner';
+
+      // Subtab wiring for view-nextgen
+      const ngBox = document.getElementById('ngSubtabs');
+      if (ngBox) {
+        ngBox.querySelectorAll('.erp-subtab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.getAttribute('data-ngtab');
+            ngBox.querySelectorAll('.erp-subtab').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('#view-nextgen .erp-subpanel').forEach(p => p.classList.remove('active'));
+            const tgt = document.getElementById('ngpanel-ng-' + key);
+            if (tgt) tgt.classList.add('active');
+          });
+        });
+      }
+
+      // Role-Based Access Control
+      const ROLE_ALLOWED = {
+        Owner: null, // all
+        Supervisor: ['dashboard', 'voice', 'production', 'replacement', 'testing', 'theka', 'register', 'itemReport', 'nextgen'],
+        Storekeeper: ['dashboard', 'store', 'dispatch', 'gatepass', 'purchase', 'register'],
+        CA: ['dashboard', 'sales', 'purchase', 'accounts', 'exports', 'register', 'itemReport', 'nextgen']
+      };
+      function applyRoleAccess() {
+        const role = (state.settings && state.settings.activeRole) || 'Owner';
+        const btn = document.getElementById('roleSwitchBtn');
+        if (btn) btn.textContent = '🔐 ' + role;
+        const allowed = ROLE_ALLOWED[role];
+        document.querySelectorAll('.nav-item[data-view]').forEach(nav => {
+          const v = nav.getAttribute('data-view');
+          nav.style.display = (!allowed || allowed.includes(v)) ? '' : 'none';
+        });
+        document.querySelectorAll('#dashQuickHub .qhub-card[data-goto]').forEach(qc => {
+          const v = qc.getAttribute('data-goto');
+          qc.style.display = (!allowed || allowed.includes(v)) ? '' : 'none';
+        });
+      }
+      window.applyRoleAccess = applyRoleAccess;
+
+      const openRoleModal = () => { const m = document.getElementById('rolePinModal'); if (m) { document.getElementById('rolePinInput').value = ''; m.style.display = 'flex'; } };
+      const closeRoleModal = () => { const m = document.getElementById('rolePinModal'); if (m) m.style.display = 'none'; };
+      if (document.getElementById('roleSwitchBtn')) document.getElementById('roleSwitchBtn').addEventListener('click', openRoleModal);
+      if (document.getElementById('roleCloseBtn')) document.getElementById('roleCloseBtn').addEventListener('click', closeRoleModal);
+      if (document.getElementById('roleCancelBtn')) document.getElementById('roleCancelBtn').addEventListener('click', closeRoleModal);
+      if (document.getElementById('roleLoginForm')) {
+        document.getElementById('roleLoginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const role = document.getElementById('roleSelect').value;
+          const pin = document.getElementById('rolePinInput').value.trim();
+          const pins = (state.settings && state.settings.rolePins) || { Owner: '1111', Supervisor: '2222', Storekeeper: '3333', CA: '4444' };
+          if (pin !== String(pins[role] || '1111')) {
+            showToast('गलत PIN! डिफ़ॉल्ट PIN: Owner 1111, Supervisor 2222, Storekeeper 3333, CA 4444', 'error');
+            return;
+          }
+          state.settings.activeRole = role;
+          addAudit('LOGIN', 'Role Access', role, `Switched active role to ${role}`);
+          await saveState();
+          applyRoleAccess();
+          closeRoleModal();
+          switchView('dashboard');
+          showToast(`रोल सक्रिय: ${role}`, 'success');
+        });
+      }
+
+      // Live TV Kiosk Mode
+      let kioskTimer = null;
+      function renderKiosk() {
+        const comp = (state.settings && state.settings.companyName) || 'Maha Industries';
+        const titleEl = document.getElementById('kioskCompanyTitle');
+        if (titleEl) titleEl.textContent = comp.toUpperCase() + ' — LIVE SHOPFLOOR KIOSK';
+        const clk = document.getElementById('kioskClockLine');
+        if (clk) clk.textContent = `Date: ${TODAY_STR} | Time: ${new Date().toLocaleTimeString()} | Role: ${(state.settings && state.settings.activeRole) || 'Owner'}`;
+
+        const fresh = (state.productions || []).filter(p => p.date === TODAY_STR).reduce((s, p) => s + Number(p.qty || 0), 0);
+        const tests = (state.testings || []).filter(t => t.date === TODAY_STR);
+        const tPass = tests.reduce((s, t) => s + Number(t.passQty || 0), 0);
+        const tFail = tests.reduce((s, t) => s + Number(t.failQty || 0), 0);
+        const tTot = tPass + tFail;
+        const passPct = tTot > 0 ? ((tPass / tTot) * 100).toFixed(1) : '0.0';
+        const failPct = tTot > 0 ? ((tFail / tTot) * 100).toFixed(1) : '0.0';
+        const tgt = Number((state.settings && state.settings.dailyTarget) || 250);
+        const pct = Math.min(100, Math.round((fresh / Math.max(1, tgt)) * 100));
+
+        const grid = document.getElementById('kioskKpiGrid');
+        if (grid) {
+          grid.innerHTML = `
+            <div class="kiosk-card"><div class="kiosk-lbl">Today Fresh Production</div><div class="kiosk-val" style="color:#60a5fa;">${fresh}</div><div>Target: ${tgt}</div></div>
+            <div class="kiosk-card"><div class="kiosk-lbl">QC Tested Today</div><div class="kiosk-val" style="color:#f8fafc;">${tTot}</div><div>Pass: ${tPass} | Fail: ${tFail}</div></div>
+            <div class="kiosk-card"><div class="kiosk-lbl">QC Pass Yield</div><div class="kiosk-val" style="color:#4ade80;">${passPct}%</div></div>
+            <div class="kiosk-card"><div class="kiosk-lbl">Rejection Rate</div><div class="kiosk-val" style="color:#f87171;">${failPct}%</div></div>
+          `;
+        }
+        const bar = document.getElementById('kioskTargetBar');
+        const txt = document.getElementById('kioskTargetTxt');
+        if (bar) bar.style.width = pct + '%';
+        if (txt) txt.textContent = `${fresh} / ${tgt} (${pct}%)`;
+      }
+      if (document.getElementById('tvKioskBtn')) {
+        document.getElementById('tvKioskBtn').addEventListener('click', () => {
+          const ov = document.getElementById('tvKioskOverlay');
+          if (!ov) return;
+          ov.classList.add('open');
+          renderKiosk();
+          if (kioskTimer) clearInterval(kioskTimer);
+          kioskTimer = setInterval(renderKiosk, 5000);
+        });
+      }
+      if (document.getElementById('kioskExitBtn')) {
+        document.getElementById('kioskExitBtn').addEventListener('click', () => {
+          const ov = document.getElementById('tvKioskOverlay');
+          if (ov) ov.classList.remove('open');
+          if (kioskTimer) { clearInterval(kioskTimer); kioskTimer = null; }
+        });
+      }
+
+      // E-Way Bill JSON & WhatsApp Payment Reminder helpers
+      window.downloadEwayJson = function(invId) {
+        const inv = (state.salesInvoices || []).find(x => x.id === invId);
+        if (!inv) return;
+        const cust = (state.customers || []).find(c => c.id === inv.customerId) || {};
+        const stg = state.settings || {};
+        const payload = {
+          version: '1.0.0424',
+          billLists: [{
+            userGstin: stg.companyGstin || '09XXXXX1234X1Z5',
+            supplyType: 'O',
+            subSupplyType: 1,
+            docType: 'INV',
+            docNo: inv.invNo,
+            docDate: inv.date,
+            fromGstin: stg.companyGstin || '09XXXXX1234X1Z5',
+            fromTrdName: stg.companyName || 'Maha Industries',
+            fromAddr1: stg.companyAddress || 'Uttar Pradesh',
+            toGstin: cust.gstin || 'URP',
+            toTrdName: cust.name || 'Customer',
+            toAddr1: cust.address || '',
+            totalValue: Number(inv.taxableAmt || 0),
+            cgstValue: Number((inv.gstAmt || 0) / 2),
+            sgstValue: Number((inv.gstAmt || 0) / 2),
+            totInvValue: Number(inv.grandTotal || 0),
+            itemList: (Array.isArray(inv.items) && inv.items.length ? inv.items : [{ motorId: inv.motorId, qty: inv.qty, rate: inv.rate, amount: inv.taxableAmt }]).map((it, idx) => ({
+              itemNo: idx + 1,
+              productName: motorName(it.motorId),
+              hsnCode: 8501,
+              quantity: Number(it.qty || 0),
+              qtyUnit: 'NOS',
+              taxableAmount: Number(it.amount || (it.qty * it.rate)),
+              cgstRate: Number(inv.gstPct || 0) / 2,
+              sgstRate: Number(inv.gstPct || 0) / 2
+            }))
+          }]
+        };
+        const fname = `EWB_${(inv.invNo || inv.id).replace(/[^A-Za-z0-9_-]/g, '_')}.json`;
+        downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), fname);
+        showToast(`E-Way Bill JSON downloaded: ${fname}`, 'success');
+      };
+
+      window.sendWhatsappReminder = function(invId) {
+        const inv = (state.salesInvoices || []).find(x => x.id === invId);
+        if (!inv) return;
+        const cust = (state.customers || []).find(c => c.id === inv.customerId) || {};
+        const comp = (state.settings && state.settings.companyName) || 'Maha Industries';
+        const bal = Math.max(0, Number(inv.grandTotal || 0) - Number(inv.paidAmt || 0));
+        const msg = `नमस्ते ${cust.name || ''},
+*${comp}* की ओर से बिल विवरण:
+🧾 बिल नं.: ${inv.invNo} (${inv.date})
+💰 कुल राशि: ₹${Number(inv.grandTotal).toFixed(2)}
+✅ प्राप्त: ₹${Number(inv.paidAmt || 0).toFixed(2)}
+⏳ *बकाया राशि: ₹${bal.toFixed(2)}*
+कृपया शीघ्र भुगतान करें। धन्यवाद!`;
+        const ph = String(cust.phone || '').replace(/\D/g, '');
+        const url = ph.length >= 10 ? `https://wa.me/${ph.length === 10 ? '91' + ph : ph}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+        window.open(url, '_blank');
+      };
+
+      // TDS live calc
+      function updateTdsCalc() {
+        const g = Number((document.getElementById('tdsGross') || {}).value || 0);
+        const p = Number((document.getElementById('tdsPct') || {}).value || 0);
+        const tds = g * (p / 100);
+        const net = g - tds;
+        const b = document.getElementById('tdsCalcBanner');
+        if (b) b.textContent = `TDS कटौती (${p}%): ₹${tds.toFixed(2)} | नेट भुगतान: ₹${net.toFixed(2)}`;
+      }
+      ['tdsGross', 'tdsPct'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('input', updateTdsCalc); });
+
+      // Render Next-Gen View
+      window.renderNextgenView = function() {
+        const mSel = document.getElementById('qrMotor');
+        if (mSel && state.motors) mSel.innerHTML = state.motors.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+        const cSel = document.getElementById('qrCust');
+        if (cSel) cSel.innerHTML = '<option value="">-- Stock / Unsold --</option>' + (state.customers || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        const macSel = document.getElementById('mlMachine');
+        if (macSel && state.machines) macSel.innerHTML = state.machines.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.code || m.id)})</option>`).join('');
+
+        // Serials table
+        const sTb = document.getElementById('qrSerialBody');
+        if (sTb) {
+          sTb.innerHTML = (state.serials || []).slice().reverse().slice(0, 100).map(s => {
+            const c = (state.customers || []).find(cu => cu.id === s.customerId);
+            return `<tr><td><strong>${esc(s.serialNo)}</strong></td><td>${esc(motorName(s.motorId))}</td><td>${esc(s.mfgDate)}</td><td>${s.warrantyMonths} Mo</td><td>${esc(c ? c.name : 'In Stock')}</td><td><span class="badge ${c ? 'badge-blue' : 'badge-green'}">${c ? 'Sold' : 'In Stock'}</span></td><td><button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('serials','${esc(s.id)}','renderNextgenView')">🗑️</button></td></tr>`;
+          }).join('') || '<tr><td colspan="7" style="text-align:center;color:#64748b;">कोई QR सीरियल नहीं बना है</td></tr>';
+        }
+
+        // TDS table
+        const tTb = document.getElementById('tdsBody');
+        const tFt = document.getElementById('tdsFoot');
+        if (tTb) {
+          let tG = 0, tT = 0, tN = 0;
+          tTb.innerHTML = (state.tdsEntries || []).slice().reverse().map(x => {
+            tG += Number(x.grossAmt || 0); tT += Number(x.tdsAmt || 0); tN += Number(x.netPaid || 0);
+            return `<tr><td>${esc(x.id)}</td><td>${esc(x.date)}</td><td><strong>${esc(x.partyName)}</strong></td><td>${esc(x.pan || '-')}</td><td>${esc(x.section)}</td><td>₹${Number(x.grossAmt).toFixed(2)}</td><td><strong>₹${Number(x.tdsAmt).toFixed(2)}</strong></td><td>₹${Number(x.netPaid).toFixed(2)}</td><td><button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('tdsEntries','${esc(x.id)}','renderNextgenView')">🗑️</button></td></tr>`;
+          }).join('') || '<tr><td colspan="9" style="text-align:center;color:#64748b;">कोई TDS एंट्री नहीं है</td></tr>';
+          if (tFt) tFt.innerHTML = `<tr><th colspan="5">कुल योग (Total)</th><th>₹${tG.toFixed(2)}</th><th>₹${tT.toFixed(2)}</th><th>₹${tN.toFixed(2)}</th><th></th></tr>`;
+        }
+
+        // Machine Maintenance table
+        const mTb = document.getElementById('macLogBody');
+        if (mTb) {
+          mTb.innerHTML = (state.machineLogs || []).slice().reverse().map(l => {
+            const mac = (state.machines || []).find(m => m.id === l.machineId);
+            return `<tr><td>${esc(l.date)}</td><td><strong>${esc(mac ? mac.name : l.machineId)}</strong></td><td><span class="badge ${l.type==='Breakdown'?'badge-red':'badge-blue'}">${esc(l.type)}</span></td><td>${l.downtimeHrs} hrs</td><td>₹${Number(l.cost || 0).toFixed(0)}</td><td>${esc(l.technician || '-')}</td><td>${esc(l.nextDueDate || '-')}</td><td><button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('machineLogs','${esc(l.id)}','renderNextgenView')">🗑️</button></td></tr>`;
+          }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">कोई मेंटेनेंस लॉग नहीं है</td></tr>';
+        }
+
+        const lb = document.getElementById('lastBackupStatusText');
+        if (lb) {
+          const last = state.settings && state.settings.lastBackupDate;
+          lb.textContent = last ? `अंतिम बैकअप: ${last} ✅` : 'अभी तक JSON बैकअप नहीं लिया गया है (नीचे से डाउनलोड करें)';
+        }
+      };
+
+      // Form handlers for NextGen
+      const bindNg = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('submit', async (e) => { e.preventDefault(); await fn(el); }); };
+      bindNg('qrBatchForm', async (f) => {
+        const mId = document.getElementById('qrMotor').value;
+        const pre = document.getElementById('qrPrefix').value.trim();
+        const start = parseInt(document.getElementById('qrStartNo').value, 10) || 1;
+        const cnt = Math.min(50, parseInt(document.getElementById('qrCount').value, 10) || 1);
+        const warr = parseInt(document.getElementById('qrWarranty').value, 10) || 0;
+        const cId = document.getElementById('qrCust').value;
+        for (let i = 0; i < cnt; i++) {
+          state.serials.push({
+            id: 'SER-' + Date.now().toString().slice(-5) + '-' + i,
+            serialNo: pre + String(start + i),
+            motorId: mId, mfgDate: TODAY_STR, warrantyMonths: warr, customerId: cId
+          });
+        }
+        await saveState();
+        document.getElementById('qrStartNo').value = start + cnt;
+        window.renderNextgenView();
+        showToast(`${cnt} मोटर QR सीरियल बनाए गए!`, 'success');
+      });
+
+      if (document.getElementById('qrVerifyBtn')) {
+        document.getElementById('qrVerifyBtn').addEventListener('click', () => {
+          const q = (document.getElementById('qrVerifyInput').value || '').trim().toUpperCase();
+          const box = document.getElementById('qrVerifyResult');
+          const rec = (state.serials || []).find(s => String(s.serialNo || '').toUpperCase() === q);
+          if (!rec) { box.innerHTML = `<span style="color:#dc2626;font-weight:700;">❌ सीरियल "${esc(q)}" नहीं मिला (नकली या अनरजिस्टर्ड मोटर)!</span>`; return; }
+          const c = (state.customers || []).find(cu => cu.id === rec.customerId);
+          box.innerHTML = `<div style="color:#16a34a;font-weight:800;">✅ वैध सीरियल: ${esc(rec.serialNo)}</div>
+            <div><strong>मोटर:</strong> ${esc(motorName(rec.motorId))} | <strong>निर्माण:</strong> ${esc(rec.mfgDate)}</div>
+            <div><strong>ग्राहक:</strong> ${esc(c ? c.name : 'In Factory Stock')} | <strong>वारंटी:</strong> ${rec.warrantyMonths} महीने</div>`;
+        });
+      }
+
+      if (document.getElementById('printQrLabelsBtn')) {
+        document.getElementById('printQrLabelsBtn').addEventListener('click', () => {
+          const list = (state.serials || []).slice(-24);
+          if (!list.length) { showToast('पहले सीरियल जनरेट करें', 'error'); return; }
+          const w = window.open('', '_blank', 'width=820,height=650');
+          if (!w) { showToast('पॉप-अप ब्लॉक है', 'error'); return; }
+          w.document.write(`<!doctype html><html><head><title>QR Serial Labels</title><style>body{font-family:Arial,sans-serif;padding:16px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.lbl{border:1px dashed #334155;padding:10px;border-radius:6px;text-align:center;font-size:12px}</style></head><body>
+            <h3>Motor Serial &amp; Warranty Labels</h3>
+            <div class="grid">${list.map(s => `<div class="lbl"><strong>${esc(motorName(s.motorId))}</strong><div style="font-size:16px;font-weight:900;letter-spacing:1px;margin:4px 0;">${esc(s.serialNo)}</div><div>Mfg: ${esc(s.mfgDate)} | Warr: ${s.warrantyMonths}M</div></div>`).join('')}</div>
+            <script>window.onload=function(){window.print();}<\/script>
+          </body></html>`);
+          w.document.close();
+        });
+      }
+
+      bindNg('tdsForm', async (f) => {
+        const g = Number(document.getElementById('tdsGross').value || 0);
+        const p = Number(document.getElementById('tdsPct').value || 0);
+        const tds = g * (p / 100);
+        state.tdsEntries.push({
+          id: 'TDS-' + Date.now().toString().slice(-5),
+          date: document.getElementById('tdsDate').value || TODAY_STR,
+          partyName: document.getElementById('tdsParty').value.trim(),
+          pan: document.getElementById('tdsPan').value.trim().toUpperCase(),
+          section: document.getElementById('tdsSection').value,
+          grossAmt: g, tdsPct: p, tdsAmt: tds, netPaid: g - tds
+        });
+        await saveState();
+        f.reset();
+        document.getElementById('tdsDate').value = TODAY_STR;
+        updateTdsCalc();
+        window.renderNextgenView();
+        showToast('TDS एंट्री सहेजी गई!', 'success');
+      });
+
+      bindNg('macLogForm', async (f) => {
+        state.machineLogs.push({
+          id: 'ML-' + Date.now().toString().slice(-5),
+          date: document.getElementById('mlDate').value || TODAY_STR,
+          machineId: document.getElementById('mlMachine').value,
+          type: document.getElementById('mlType').value,
+          downtimeHrs: Number(document.getElementById('mlDowntime').value || 0),
+          cost: Number(document.getElementById('mlCost').value || 0),
+          technician: document.getElementById('mlTech').value.trim(),
+          nextDueDate: document.getElementById('mlNextDue').value,
+          notes: document.getElementById('mlNotes').value.trim()
+        });
+        await saveState();
+        f.reset();
+        document.getElementById('mlDate').value = TODAY_STR;
+        window.renderNextgenView();
+        showToast('मशीन मेंटेनेंस लॉग सहेजा गया!', 'success');
+      });
+
+      if (document.getElementById('quickBackupNowBtn')) {
+        document.getElementById('quickBackupNowBtn').addEventListener('click', async () => {
+          state.settings.lastBackupDate = TODAY_STR;
+          await saveState();
+          const btn = document.getElementById('exportJsonBtn');
+          if (btn) btn.click();
+          window.renderNextgenView();
+        });
+      }
+
+      ['tdsDate', 'mlDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = TODAY_STR; });
+      applyRoleAccess();
+    })();
+
     initApp();
   })();
 
 
   </script>
 
+
+  <!-- Staff Role PIN Switch Modal -->
+  <div class="modal-backdrop" id="rolePinModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.6);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div class="card" style="max-width:420px;width:100%;margin:0;">
+      <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+        <div class="card-title">🔐 स्टाफ रोल लॉगिन (Role Access)</div>
+        <button type="button" class="btn btn-sm" id="roleCloseBtn">✕</button>
+      </div>
+      <div class="card-body">
+        <form id="roleLoginForm">
+          <div class="form-group">
+            <label for="roleSelect">रोल चुनें (Select Role)</label>
+            <select id="roleSelect">
+              <option value="Owner">👑 Owner (पूरा एडमिन एक्सेस — PIN: 1111)</option>
+              <option value="Supervisor">🏭 Supervisor (प्रोडक्शन, ठेका, QC — PIN: 2222)</option>
+              <option value="Storekeeper">📦 Storekeeper (स्टोर, GRN, डिस्पैच — PIN: 3333)</option>
+              <option value="CA">📑 CA / Accountant (GST, बैंक, P&amp;L — PIN: 4444)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rolePinInput">4-अंकों का PIN दर्ज करें</label>
+            <input type="password" id="rolePinInput" maxlength="6" placeholder="जैसे: 1111" required />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn" id="roleCancelBtn">रद्द करें</button>
+            <button type="submit" class="btn btn-primary">🔓 लॉगिन करें</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Factory TV Kiosk Overlay -->
+  <div class="kiosk-overlay" id="tvKioskOverlay">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div>
+        <h1 style="margin:0;font-size:28px;font-weight:900;" id="kioskCompanyTitle">Maha Industries — LIVE SHOPFLOOR</h1>
+        <div style="color:#94a3b8;font-size:14px;" id="kioskClockLine">Live KPI Monitor</div>
+      </div>
+      <button type="button" class="btn btn-danger" id="kioskExitBtn">✕ Exit TV Mode</button>
+    </div>
+    <div class="kiosk-grid" id="kioskKpiGrid"></div>
+    <div style="background:rgba(255,255,255,0.06);border-radius:14px;padding:18px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-weight:700;">
+        <span>दैनिक लक्ष्य प्रगति (Daily Target Progress)</span>
+        <span id="kioskTargetTxt">0%</span>
+      </div>
+      <div style="height:22px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden;">
+        <div id="kioskTargetBar" style="height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#3b82f6);transition:width 0.4s;"></div>
+      </div>
+    </div>
+  </div>
   <!-- ERP Bill Payment Settlement Modal -->
   <div class="modal-backdrop" id="erpSettleModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);z-index:9999;align-items:center;justify-content:center;padding:16px;">
     <div class="card" style="max-width:440px;width:100%;margin:0;box-shadow:0 20px 50px rgba(0,0,0,0.25);">
