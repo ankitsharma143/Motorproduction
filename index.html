@@ -1240,6 +1240,75 @@
       .content { padding: 14px 12px 90px; }
       .kpi-value { font-size: 23px; }
     }
+    .form-sec-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--primary);
+      border-bottom: 1px dashed var(--border);
+      padding-bottom: 5px;
+      margin: 14px 0 10px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .form-sec-title:first-child { margin-top: 0; }
+    .erp-summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #eff6ff, #f8fafc);
+      border: 1px solid #bfdbfe;
+      margin-top: 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+    .rep-card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .rep-quick-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: all .15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .rep-quick-card:hover, .rep-quick-card.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: translateY(-1px);
+    }
+    .rep-quick-card .rc-title { font-size: 12.5px; font-weight: 800; color: var(--text); }
+    .rep-quick-card .rc-sub { font-size: 11px; color: var(--text-muted); }
+    tfoot td, tfoot th {
+      background: #f1f5f9;
+      font-weight: 800;
+      border-top: 2px solid var(--border);
+      color: var(--text);
+    }
+    .progress-mini {
+      width: 100%;
+      height: 7px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .progress-mini > div { height: 100%; background: var(--primary); border-radius: 99px; }
   </style>
 </head>
 <body>
@@ -1741,92 +1810,370 @@
           </div>
         </section>
 
-        <!-- 3. DAILY PRODUCTION ENTRY -->
+        <!-- 3. DAILY PRODUCTION ENTRY (ERP SUITE) -->
         <section class="view" id="view-production">
-          <div class="card">
-            <div class="card-header">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-                <div class="card-title" id="prodFormTitle" data-i18n="prodFormHeading">नई दैनिक प्रोडक्शन एंट्री</div>
-                <button type="button" class="btn btn-voice btn-sm" onclick="openVoiceWithMode('production')">🎤 बोलकर प्रोडक्शन जोड़ें</button>
+          <div class="subtabs" id="prodTabs">
+            <button class="subtab active" data-ptab="entry">1. प्रोडक्शन एंट्री (Entry)</button>
+            <button class="subtab" data-ptab="plan">2. प्रोडक्शन प्लान (Plan vs Actual)</button>
+            <button class="subtab" data-ptab="bom">3. BOM व मटेरियल जांच (MRP)</button>
+            <button class="subtab" data-ptab="reports">4. प्रोडक्शन रिपोर्ट्स (Reports)</button>
+          </div>
+
+          <!-- Sub-tab 1: Production Entry & Register -->
+          <div class="prod-panel" id="ppanel-entry">
+            <div class="kpi-grid" id="prodSummaryKpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;"></div>
+
+            <div class="card">
+              <div class="card-header">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div class="card-title" id="prodFormTitle" data-i18n="prodFormHeading">नई दैनिक प्रोडक्शन एंट्री</div>
+                  <button type="button" class="btn btn-voice btn-sm" onclick="openVoiceWithMode('production')">🎤 बोलकर प्रोडक्शन जोड़ें</button>
+                </div>
+                <span class="badge badge-blue" id="prodEditBadge" style="display:none;">EDIT MODE</span>
               </div>
-              <span class="badge badge-blue" id="prodEditBadge" style="display:none;">EDIT MODE</span>
+              <div class="card-body">
+                <form id="prodForm">
+                  <input type="hidden" id="prodEditId" />
+                  <div class="form-sec-title">1. तारीख व शिफ्ट विवरण (Schedule &amp; Shift)</div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="prodDate" data-i18n="colDate">तारीख (Date) *</label>
+                      <input type="date" id="prodDate" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="prodShift" data-i18n="colShift">शिफ्ट (Shift) *</label>
+                      <select id="prodShift" required>
+                        <option value="Shift A">Shift A (Morning)</option>
+                        <option value="Shift B">Shift B (Evening)</option>
+                        <option value="Shift C">Shift C (Night)</option>
+                        <option value="General">General Shift</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="prodEntryType" data-i18n="entryTypeLabel">एंट्री प्रकार (Entry Type)</label>
+                      <select id="prodEntryType"></select>
+                    </div>
+                    <div class="form-group">
+                      <label for="prodBatch">बैच / लॉट नंबर (Batch / Lot No.)</label>
+                      <input type="text" id="prodBatch" placeholder="Auto / उदा. B-101" />
+                    </div>
+                  </div>
+
+                  <div class="form-sec-title">2. मोटर आइटम व उत्पादन मात्रा (Item &amp; Quantity)</div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="prodMotor" data-i18n="colMotor">मोटर आइटम (Motor Item) *</label>
+                      <select id="prodMotor" required></select>
+                    </div>
+                    <div class="form-group">
+                      <label for="prodQty" data-i18n="freshProdQty">Fresh Production संख्या *</label>
+                      <input type="number" id="prodQty" min="1" required placeholder="उदा. 150" />
+                    </div>
+                  </div>
+
+                  <div class="form-sec-title">3. ऑपरेटर, मशीन व विवरण (Operator &amp; Machine)</div>
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="prodOperator" data-i18n="operatorName">ऑपरेटर / कर्मचारी नाम</label>
+                      <select id="prodOperator"></select>
+                    </div>
+                    <div class="form-group">
+                      <label for="prodMachine" data-i18n="machineOpt">मशीन (वैकल्पिक)</label>
+                      <select id="prodMachine"></select>
+                    </div>
+                    <div class="form-group" style="grid-column: span 2;">
+                      <label for="prodRemarks" data-i18n="colRemarks">टिप्पणी (Remarks)</label>
+                      <input type="text" id="prodRemarks" placeholder="कोई विशेष विवरण या लॉट नोट..." />
+                    </div>
+                  </div>
+
+                  <div class="erp-summary-strip" id="prodCalcBanner">
+                    <span>🏭 मोटर चुनें और संख्या भरें</span>
+                    <span>📋 प्लान लक्ष्य: -</span>
+                  </div>
+
+                  <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg" id="prodSubmitBtn" data-i18n="saveProd">प्रोडक्शन सहेजें</button>
+                    <button type="button" class="btn" id="prodResetBtn" data-i18n="reset">रीसेट</button>
+                  </div>
+                </form>
+              </div>
             </div>
-            <div class="card-body">
-              <form id="prodForm">
-                <input type="hidden" id="prodEditId" />
-                <div class="form-grid">
-                  <div class="form-group">
-                    <label for="prodDate" data-i18n="colDate">तारीख (Date) *</label>
-                    <input type="date" id="prodDate" required />
-                  </div>
-                  <div class="form-group">
-                    <label for="prodShift" data-i18n="colShift">शिफ्ट (Shift) *</label>
-                    <select id="prodShift" required>
-                      <option value="Shift A">Shift A (Morning)</option>
-                      <option value="Shift B">Shift B (Evening)</option>
-                      <option value="Shift C">Shift C (Night)</option>
-                      <option value="General">General Shift</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="prodMotor" data-i18n="colMotor">मोटर आइटम (Motor Item) *</label>
-                    <select id="prodMotor" required></select>
-                  </div>
-                  <div class="form-group">
-                    <label for="prodQty" data-i18n="freshProdQty">Fresh Production संख्या *</label>
-                    <input type="number" id="prodQty" min="1" required placeholder="उदा. 150" />
-                  </div>
-                  <div class="form-group">
-                    <label for="prodEntryType" data-i18n="entryTypeLabel">एंट्री प्रकार</label>
-                    <select id="prodEntryType"></select>
-                  </div>
-                  <div class="form-group">
-                    <label for="prodOperator" data-i18n="operatorName">ऑपरेटर / कर्मचारी नाम</label>
-                    <input type="text" id="prodOperator" placeholder="उदा. राजेश कुमार" />
-                  </div>
-                  <div class="form-group">
-                    <label for="prodMachine" data-i18n="machineOpt">मशीन (वैकल्पिक)</label>
-                    <select id="prodMachine"></select>
-                  </div>
-                  <div class="form-group" style="grid-column: span 2;">
-                    <label for="prodRemarks" data-i18n="colRemarks">टिप्पणी (Remarks)</label>
-                    <input type="text" id="prodRemarks" placeholder="कोई विशेष विवरण..." />
-                  </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title" data-i18n="prodListHeading">दर्ज प्रोडक्शन रिकॉर्ड्स (Production Register)</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <input type="date" id="prodFilterDate" style="width:auto;min-height:34px;padding:4px 8px;" />
+                  <select id="prodFilterShift" style="width:auto;min-height:34px;padding:4px 8px;">
+                    <option value="">सभी शिफ्ट</option>
+                    <option value="Shift A">Shift A</option>
+                    <option value="Shift B">Shift B</option>
+                    <option value="Shift C">Shift C</option>
+                    <option value="General">General</option>
+                  </select>
+                  <select id="prodFilterMotor" style="width:auto;min-height:34px;padding:4px 8px;max-width:170px;"></select>
+                  <input type="text" id="prodSearch" placeholder="खोजें..." style="width:140px;min-height:34px;padding:4px 10px;" />
+                  <button class="btn btn-sm" id="prodClearFilterBtn" data-i18n="allDates">सभी</button>
+                  <button class="btn btn-success btn-sm" data-quick-xlsx="prod">⬇ Excel</button>
+                  <button class="btn btn-danger btn-sm" data-quick-pdf="daily_production">⬇ PDF</button>
+                  <button class="btn btn-primary btn-sm" data-quick-print="daily_production">🖨 Print</button>
                 </div>
-                <div class="form-actions">
-                  <button type="submit" class="btn btn-primary btn-lg" id="prodSubmitBtn" data-i18n="saveProd">प्रोडक्शन सहेजें</button>
-                  <button type="button" class="btn" id="prodResetBtn" data-i18n="reset">रीसेट</button>
-                </div>
-              </form>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th data-i18n="colDate">तारीख</th>
+                      <th data-i18n="colShift">शिफ्ट</th>
+                      <th data-i18n="colMotor">मोटर आइटम</th>
+                      <th class="num" data-i18n="colQty">संख्या</th>
+                      <th data-i18n="entryTypeLabel">प्रकार</th>
+                      <th data-i18n="operatorName">ऑपरेटर</th>
+                      <th data-i18n="colRemarks">टिप्पणी</th>
+                      <th data-i18n="colActions">एक्शन</th>
+                    </tr>
+                  </thead>
+                  <tbody id="prodTableBody"></tbody>
+                  <tfoot id="prodTableFoot"></tfoot>
+                </table>
+              </div>
             </div>
           </div>
 
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="prodListHeading">दर्ज प्रोडक्शन रिकॉर्ड्स</div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                <input type="date" id="prodFilterDate" style="width:auto;min-height:34px;padding:4px 8px;" />
-                <input type="text" id="prodSearch" placeholder="खोजें..." style="width:160px;min-height:34px;padding:4px 10px;" />
-                <button class="btn btn-sm" id="prodClearFilterBtn" data-i18n="allDates">सभी तारीख</button>
+          <!-- Sub-tab 2: Production Plan (Target vs Actual) -->
+          <div class="prod-panel" id="ppanel-plan" style="display:none;">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📅 नया प्रोडक्शन प्लान / टारगेट जोड़ें (Production Plan)</div>
+                <span class="badge badge-blue" id="planEditBadge" style="display:none;">EDIT MODE</span>
+              </div>
+              <div class="card-body">
+                <form id="planForm">
+                  <input type="hidden" id="planEditId" />
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="planDate">प्लान तारीख (Start Date) *</label>
+                      <input type="date" id="planDate" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="planDueDate">अंतिम तारीख (Due Date) *</label>
+                      <input type="date" id="planDueDate" required />
+                    </div>
+                    <div class="form-group">
+                      <label for="planMotor">मोटर आइटम (Motor Item) *</label>
+                      <select id="planMotor" required></select>
+                    </div>
+                    <div class="form-group">
+                      <label for="planTargetQty">लक्ष्य संख्या (Target Qty) *</label>
+                      <input type="number" id="planTargetQty" min="1" required placeholder="उदा. 500" />
+                    </div>
+                    <div class="form-group">
+                      <label for="planPriority">प्राथमिकता (Priority)</label>
+                      <select id="planPriority">
+                        <option value="Normal">Normal</option>
+                        <option value="High">High (Urgent)</option>
+                        <option value="Low">Low</option>
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="planRemarks">टिप्पणी (Remarks)</label>
+                      <input type="text" id="planRemarks" placeholder="ऑर्डर / बैच नोट..." />
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button type="submit" class="btn btn-primary btn-lg">प्लान सहेजें (Save Plan)</button>
+                    <button type="button" class="btn" id="planResetBtn">रीसेट</button>
+                  </div>
+                </form>
               </div>
             </div>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    <th data-i18n="colDate">तारीख</th>
-                    <th data-i18n="colShift">शिफ्ट</th>
-                    <th data-i18n="colMotor">मोटर आइटम</th>
-                    <th class="num" data-i18n="colQty">संख्या</th>
-                    <th data-i18n="entryTypeLabel">प्रकार</th>
-                    <th data-i18n="operatorName">ऑपरेटर</th>
-                    <th data-i18n="colRemarks">टिप्पणी</th>
-                    <th data-i18n="colActions">एक्शन</th>
-                  </tr>
-                </thead>
-                <tbody id="prodTableBody"></tbody>
-              </table>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">📊 प्रोडक्शन प्लान बनाम वास्तविक स्थिति (Plan vs Actual)</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Plan ID</th>
+                      <th>अवधि (Period)</th>
+                      <th>मोटर आइटम</th>
+                      <th class="num">लक्ष्य (Target)</th>
+                      <th class="num">उत्पादन (Produced)</th>
+                      <th class="num">शेष (Pending)</th>
+                      <th>प्रगति (Progress)</th>
+                      <th>स्थिति (Status)</th>
+                      <th>एक्शन</th>
+                    </tr>
+                  </thead>
+                  <tbody id="planTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 3: BOM & MRP Check -->
+          <div class="prod-panel" id="ppanel-bom" style="display:none;">
+            <div class="grid-2">
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">⚙️ मोटर BOM सेटअप (1 मोटर में लगने वाला मटेरियल)</div>
+                </div>
+                <div class="card-body">
+                  <form id="bomForm">
+                    <div class="form-grid">
+                      <div class="form-group">
+                        <label for="bomMotor">मोटर आइटम *</label>
+                        <select id="bomMotor" required></select>
+                      </div>
+                      <div class="form-group">
+                        <label for="bomRawMat">रॉ मटेरियल आइटम *</label>
+                        <select id="bomRawMat" required></select>
+                      </div>
+                      <div class="form-group">
+                        <label for="bomQtyPerUnit">प्रति मोटर मात्रा (Qty / Unit) *</label>
+                        <input type="number" id="bomQtyPerUnit" min="0.001" step="any" required placeholder="उदा. 0.45" />
+                      </div>
+                    </div>
+                    <div class="form-actions">
+                      <button type="submit" class="btn btn-primary">+ BOM आइटम जोड़ें</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div class="card" style="margin-bottom:0;">
+                <div class="card-header">
+                  <div class="card-title">🧮 MRP मटेरियल कैलकुलेटर (Material Requirement)</div>
+                </div>
+                <div class="card-body">
+                  <div class="form-grid">
+                    <div class="form-group">
+                      <label for="mrpMotor">मोटर चुनें</label>
+                      <select id="mrpMotor"></select>
+                    </div>
+                    <div class="form-group">
+                      <label for="mrpQty">बनाने की संख्या (Planned Qty)</label>
+                      <input type="number" id="mrpQty" min="1" value="100" />
+                    </div>
+                  </div>
+                  <div class="table-wrap" style="margin-top:12px;">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>रॉ मटेरियल</th>
+                          <th class="num">प्रति 1 मोटर</th>
+                          <th class="num">कुल आवश्यकता</th>
+                          <th class="num">स्टोर में इश्यू</th>
+                        </tr>
+                      </thead>
+                      <tbody id="mrpTableBody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" style="margin-top:16px;">
+              <div class="card-header">
+                <div class="card-title">📋 दर्ज BOM सूची (Bill of Materials)</div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>मोटर आइटम</th>
+                      <th>रॉ मटेरियल</th>
+                      <th class="num">मात्रा प्रति मोटर</th>
+                      <th>इकाई (Unit)</th>
+                      <th>एक्शन</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bomTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-tab 4: Production Reports (Integrated ERP Report View) -->
+          <div class="prod-panel" id="ppanel-reports" style="display:none;">
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div class="card-title">📊 प्रोडक्शन रिपोर्ट सेंटर (Production MIS Reports)</div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" data-prep-preset="today">आज (Today)</button>
+                  <button type="button" class="btn btn-sm" data-prep-preset="7d">7 दिन</button>
+                  <button type="button" class="btn btn-sm" data-prep-preset="month">इस महीने</button>
+                  <button type="button" class="btn btn-sm" data-prep-preset="all">सभी रिकॉर्ड</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="prepType">रिपोर्ट प्रकार (Report Mode)</label>
+                    <select id="prepType">
+                      <option value="date_wise">📅 तारीख-वार प्रोडक्शन (Date-wise)</option>
+                      <option value="motor_wise">⚙️ मोटर-वार सारांश (Motor-wise)</option>
+                      <option value="shift_wise">🕒 शिफ्ट-वार सारांश (Shift-wise)</option>
+                      <option value="operator_wise">👤 ऑपरेटर-वार सारांश (Operator-wise)</option>
+                      <option value="plan_vs_actual">🎯 प्लान बनाम वास्तविक (Plan vs Actual)</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="prepFrom">शुरुआती तारीख (From)</label>
+                    <input type="date" id="prepFrom" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prepTo">अंतिम तारीख (To)</label>
+                    <input type="date" id="prepTo" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prepMotor">मोटर आइटम (Filter)</label>
+                    <select id="prepMotor"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="prepShift">शिफ्ट (Shift Filter)</label>
+                    <select id="prepShift">
+                      <option value="">सभी शिफ्ट</option>
+                      <option value="Shift A">Shift A</option>
+                      <option value="Shift B">Shift B</option>
+                      <option value="Shift C">Shift C</option>
+                      <option value="General">General</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="prepOperator">ऑपरेटर / कर्मचारी</label>
+                    <select id="prepOperator"></select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="kpi-grid" id="prepKpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:14px;"></div>
+
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:12px 12px 0 0;">
+                <div>
+                  <div style="font-size:11px;letter-spacing:1px;opacity:.8;text-transform:uppercase;">MAHA INDUSTRIES • PRODUCTION ERP REPORT</div>
+                  <div id="prepTitle" style="font-size:16px;font-weight:800;margin-top:2px;">Production Summary Report</div>
+                  <div id="prepMeta" style="font-size:12px;opacity:.88;margin-top:2px;"></div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-success btn-sm" id="prepXlsxBtn">📊 Excel (.xlsx)</button>
+                  <button type="button" class="btn btn-danger btn-sm" id="prepPdfBtn">⬇ PDF (.pdf)</button>
+                  <button type="button" class="btn btn-sm" id="prepPrintBtn" style="background:#fff;color:#0f172a;font-weight:700;">🖨 A4 Print</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead id="prepHead"></thead>
+                  <tbody id="prepBody"></tbody>
+                  <tfoot id="prepFoot"></tfoot>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -1865,7 +2212,7 @@
                   </div>
                   <div class="form-group">
                     <label for="replOperator" data-i18n="operatorName">प्राप्तकर्ता / कर्मचारी</label>
-                    <input type="text" id="replOperator" placeholder="कर्मचारी का नाम" />
+                    <select id="replOperator"></select>
                   </div>
                   <div class="form-group">
                     <label for="replRemarks" data-i18n="colRemarks">टिप्पणी (Remarks)</label>
@@ -1950,7 +2297,7 @@
                   </div>
                   <div class="form-group">
                     <label for="testOperator" data-i18n="testerName">टेस्टिंग ऑपरेटर</label>
-                    <input type="text" id="testOperator" placeholder="उदा. सुरेश वर्मा" />
+                    <select id="testOperator"></select>
                   </div>
                   <div class="form-group" style="grid-column: span 2;">
                     <label for="testRemarks" data-i18n="colRemarks">टिप्पणी (Remarks)</label>
@@ -1958,6 +2305,7 @@
                   </div>
                 </div>
 
+                <div class="erp-summary-strip" id="testCalcBanner" style="margin-top:10px;"><span>✅ पास दर (Yield): 0%</span><span>❌ रिजेक्शन (Fail): 0%</span></div>
                 <div id="testValidationMsg" style="margin-top:10px;display:none;" class="alert-box alert-danger"></div>
 
                 <!-- Rejection Categories -->
@@ -2531,6 +2879,33 @@
             </div>
             <div class="card-body">
               <div class="form-grid">
+              <div class="rep-card-grid" id="repQuickCards">
+                <button type="button" class="rep-quick-card" data-rep-pick="daily_production">
+                  <span class="rc-title">🏭 Daily Production</span>
+                  <span class="rc-sub">दैनिक उत्पादन रजिस्टर</span>
+                </button>
+                <button type="button" class="rep-quick-card" data-rep-pick="plan_vs_actual">
+                  <span class="rc-title">🎯 Plan vs Actual</span>
+                  <span class="rc-sub">लक्ष्य बनाम वास्तविक</span>
+                </button>
+                <button type="button" class="rep-quick-card" data-rep-pick="daily_testing">
+                  <span class="rc-title">✅ Testing &amp; QC</span>
+                  <span class="rc-sub">पास व रिजेक्शन रिपोर्ट</span>
+                </button>
+                <button type="button" class="rep-quick-card active" data-rep-pick="employee_theka">
+                  <span class="rc-title">👷 Employee Theka</span>
+                  <span class="rc-sub">कर्मचारी काम व भुगतान</span>
+                </button>
+                <button type="button" class="rep-quick-card" data-rep-pick="item_wise">
+                  <span class="rc-title">📊 Item-wise Summary</span>
+                  <span class="rc-sub">मोटर-वार संपूर्ण रिपोर्ट</span>
+                </button>
+                <button type="button" class="rep-quick-card" data-rep-pick="store_register">
+                  <span class="rc-title">📦 Store Register</span>
+                  <span class="rc-sub">रॉ मटेरियल इश्यू</span>
+                </button>
+              </div>
+              <div class="form-grid">
                 <div class="form-group">
                   <label for="pdfReportType" data-i18n="selectPdfReport">रिपोर्ट चुनें (Report Type)</label>
                   <select id="pdfReportType">
@@ -2541,6 +2916,7 @@
                     </optgroup>
                     <optgroup label="प्रोडक्शन व क्वालिटी (Production &amp; QC)">
                       <option value="daily_production">Daily Production Report</option>
+                      <option value="plan_vs_actual">Production Plan vs Actual Report</option>
                       <option value="daily_testing">Daily Testing Report</option>
                       <option value="replacement">Replacement Motor Report</option>
                       <option value="rejection">Rejection Category Report</option>
@@ -2575,6 +2951,16 @@
                   <label data-i18n="filterMotor">मोटर आइटम (Motor)</label>
                   <select id="expMotor"></select>
                 </div>
+                <div class="form-group">
+                  <label for="expShift">🕒 शिफ्ट (Shift)</label>
+                  <select id="expShift">
+                    <option value="">सभी शिफ्ट (All Shifts)</option>
+                    <option value="Shift A">Shift A</option>
+                    <option value="Shift B">Shift B</option>
+                    <option value="Shift C">Shift C</option>
+                    <option value="General">General</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -2599,6 +2985,7 @@
                 <table>
                   <thead id="repPrevHead"></thead>
                   <tbody id="repPrevBody"></tbody>
+                  <tfoot id="repPrevFoot"></tfoot>
                 </table>
               </div>
             </div>
@@ -3816,7 +4203,18 @@
 
       const allMotors = [...motors, ...SEEDED_STORE_MOTORS.map(m => ({ ...m, createdAt: ts, updatedAt: ts }))];
       const allWorks = [...works, ...SEEDED_SF_WORKS.map(w => ({ ...w, createdAt: ts, updatedAt: ts }))];
-      return { motors: allMotors, rejections, entryTypes, machines, works: allWorks, employees, rawMaterials, productions, replacements, testings, thekaEntries, storeIssues, auditLogs, settings, _syncUpdatedAt: '' };
+      const productionPlans = [
+        { id: 'PLN-101', date: d0, dueDate: shiftDate(d0, 7), motorId: 'MTR-A', targetQty: 500, priority: 'High', remarks: 'Weekly Submersible Batch', createdAt: ts, updatedAt: ts },
+        { id: 'PLN-102', date: d0, dueDate: shiftDate(d0, 10), motorId: 'MTR-B', targetQty: 400, priority: 'Normal', remarks: 'Regular Monoblock Target', createdAt: ts, updatedAt: ts }
+      ];
+      const boms = [
+        { id: 'BOM-01', motorId: 'MTR-A', rawId: 'RM-01', qtyPerUnit: 0.45 },
+        { id: 'BOM-02', motorId: 'MTR-A', rawId: 'RM-02', qtyPerUnit: 2 },
+        { id: 'BOM-03', motorId: 'MTR-A', rawId: 'RM-05', qtyPerUnit: 1 },
+        { id: 'BOM-04', motorId: 'MTR-B', rawId: 'RM-01', qtyPerUnit: 0.35 },
+        { id: 'BOM-05', motorId: 'MTR-B', rawId: 'RM-02', qtyPerUnit: 2 }
+      ];
+      return { motors: allMotors, rejections, entryTypes, machines, works: allWorks, employees, rawMaterials, productions, replacements, testings, thekaEntries, storeIssues, productionPlans, boms, auditLogs, settings, _syncUpdatedAt: '' };
     }
 
     // ==================== PERSISTENCE LAYER (IndexedDB + localStorage fallback) ====================
@@ -4350,14 +4748,14 @@
       const motorOptsAll = `<option value="">${state.settings.lang === 'hi' ? 'सभी मोटरें (All Motors)' : 'All Motors'}</option>` +
         state.motors.map(m => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.code)})</option>`).join('');
 
-      ['prodMotor', 'replMotor', 'testMotor', 'vpMotor'].forEach(id => {
+      ['prodMotor', 'replMotor', 'testMotor', 'vpMotor', 'planMotor', 'bomMotor', 'mrpMotor'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
         el.innerHTML = motorOpts;
         if (prev && activeMotors.some(m => m.id === prev)) el.value = prev;
       });
-      ['regMotorFilter', 'expMotor'].forEach(id => {
+      ['regMotorFilter', 'expMotor', 'prodFilterMotor', 'prepMotor'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
@@ -4459,6 +4857,29 @@
         el.innerHTML = empOpts;
         if (prev) el.value = prev;
       });
+      const opNameOpts = `<option value="">-- कर्मचारी चुनें --</option>` +
+        (state.employees || []).map(e => `<option value="${esc(e.name)}">${esc(e.name)}${e.code ? ' (' + esc(e.code) + ')' : ''}</option>`).join('');
+      ['prodOperator', 'replOperator', 'testOperator', 'prepOperator'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = opNameOpts;
+        if (id === 'prepOperator' && el.options[0]) el.options[0].textContent = 'सभी ऑपरेटर (All)';
+        if (prev) {
+          if (!Array.from(el.options).some(o => o.value === prev)) {
+            const opt = document.createElement('option');
+            opt.value = prev; opt.textContent = prev;
+            el.appendChild(opt);
+          }
+          el.value = prev;
+        }
+      });
+      const bomRm = document.getElementById('bomRawMat');
+      if (bomRm) {
+        const prev = bomRm.value;
+        bomRm.innerHTML = rawOpts;
+        if (prev) bomRm.value = prev;
+      }
       const sfEmp = document.getElementById('storeFilterEmp');
       if (sfEmp) {
         const prev = sfEmp.value;
@@ -5624,8 +6045,10 @@
       document.getElementById('prodDate').value = TODAY_STR;
       document.getElementById('prodQty').value = '';
       document.getElementById('prodOperator').value = '';
+      const pb = document.getElementById('prodBatch'); if (pb) pb.value = '';
       document.getElementById('prodRemarks').value = '';
       document.getElementById('prodEditBadge').style.display = 'none';
+      updateProdCalcBanner();
     }
     document.getElementById('prodResetBtn').addEventListener('click', resetProdForm);
 
@@ -5639,6 +6062,7 @@
       const entryType = document.getElementById('prodEntryType').value || 'Fresh Production';
       const operatorName = document.getElementById('prodOperator').value.trim();
       const machineId = document.getElementById('prodMachine').value;
+      const batchNo = ((document.getElementById('prodBatch') || {}).value || '').trim();
       const remarks = document.getElementById('prodRemarks').value.trim();
 
       if (!date || !motorId || !qty || qty <= 0) {
@@ -5666,12 +6090,12 @@
       if (editId) {
         const idx = state.productions.findIndex(p => p.id === editId);
         if (idx >= 0) {
-          state.productions[idx] = { ...state.productions[idx], date, shift, motorId, qty, entryType, operatorName, machineId, remarks, updatedAt: ts };
+          state.productions[idx] = { ...state.productions[idx], date, shift, motorId, qty, entryType, operatorName, machineId, batchNo, remarks, updatedAt: ts };
           addAudit('UPDATE', 'Production', editId, `Updated ${motorName(motorId)} Qty:${qty} on ${date}`);
         }
         showToast(state.settings.lang === 'hi' ? 'प्रोडक्शन रिकॉर्ड अपडेट हो गया!' : 'Production updated!', 'success');
       } else {
-        const rec = { id: genId('PRD'), date, shift, motorId, qty, entryType, operatorName, machineId, remarks, createdAt: ts, updatedAt: ts };
+        const rec = { id: genId('PRD'), date, shift, motorId, qty, entryType, operatorName, machineId, batchNo, remarks, createdAt: ts, updatedAt: ts };
         state.productions.unshift(rec);
         addAudit('CREATE', 'Production', rec.id, `${motorName(motorId)} Qty:${qty} (${shift}) on ${date}`);
         showToast(state.settings.lang === 'hi' ? 'प्रोडक्शन एंट्री सहेजी गई!' : 'Production saved!', 'success');
@@ -5682,26 +6106,66 @@
       renderProductionTable();
     });
 
+    function updateProdCalcBanner() {
+      const b = document.getElementById('prodCalcBanner');
+      if (!b) return;
+      const mId = (document.getElementById('prodMotor') || {}).value || '';
+      const qty = parseInt((document.getElementById('prodQty') || {}).value || '0', 10) || 0;
+      const dt = (document.getElementById('prodDate') || {}).value || TODAY_STR;
+      const todaySum = (state.productions || []).filter(p => p.date === dt && (!mId || p.motorId === mId)).reduce((s, p) => s + Number(p.qty || 0), 0);
+      const plan = (state.productionPlans || []).find(pl => pl.motorId === mId);
+      const bomCnt = (state.boms || []).filter(x => x.motorId === mId).length;
+      const planTxt = plan ? `🎯 प्लान लक्ष्य: ${plan.targetQty} | कुल बना: ${(state.productions || []).filter(p => p.motorId === mId && p.date >= plan.date && p.date <= plan.dueDate).reduce((s, p) => s + Number(p.qty || 0), 0)}` : '📋 कोई सक्रिय प्लान नहीं';
+      b.innerHTML = `<span>🏭 ${mId ? esc(motorName(mId)) : 'मोटर चुनें'} | ${dt} कुल: <strong>${todaySum}</strong>${qty > 0 ? ' (+ ' + qty + ' नया)' : ''}</span><span>${planTxt} | BOM: ${bomCnt} आइटम</span>`;
+    }
+
+    function renderProdSummaryKpis() {
+      const el = document.getElementById('prodSummaryKpis');
+      if (!el) return;
+      const todayFresh = (state.productions || []).filter(p => p.date === TODAY_STR).reduce((s, p) => s + Number(p.qty || 0), 0);
+      const todayRepl = (state.replacements || []).filter(r => r.date === TODAY_STR).reduce((s, r) => s + Number(r.qty || 0), 0);
+      const plans = state.productionPlans || [];
+      const pendingPlanQty = plans.reduce((s, pl) => {
+        const done = (state.productions || []).filter(p => p.motorId === pl.motorId && p.date >= pl.date && p.date <= pl.dueDate).reduce((a, p) => a + Number(p.qty || 0), 0);
+        return s + Math.max(0, Number(pl.targetQty || 0) - done);
+      }, 0);
+      el.innerHTML = `
+        <div class="kpi-card blue"><div class="kpi-label">आज Fresh प्रोडक्शन</div><div class="kpi-value">${todayFresh}</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">आज रिप्लेसमेंट</div><div class="kpi-value">${todayRepl}</div></div>
+        <div class="kpi-card green"><div class="kpi-label">सक्रिय प्लान</div><div class="kpi-value">${plans.length}</div></div>
+        <div class="kpi-card orange"><div class="kpi-label">शेष प्लान लक्ष्य</div><div class="kpi-value">${pendingPlanQty}</div></div>
+      `;
+    }
+
     function renderProductionTable() {
+      renderProdSummaryKpis();
+      updateProdCalcBanner();
       const fDate = document.getElementById('prodFilterDate').value;
+      const fShift = (document.getElementById('prodFilterShift') || {}).value || '';
+      const fMotor = (document.getElementById('prodFilterMotor') || {}).value || '';
       const q = (document.getElementById('prodSearch').value || '').toLowerCase();
       const rows = state.productions.filter(p => {
         if (fDate && p.date !== fDate) return false;
+        if (fShift && p.shift !== fShift) return false;
+        if (fMotor && p.motorId !== fMotor) return false;
         if (q) {
-          const hay = `${p.id} ${motorName(p.motorId)} ${p.operatorName} ${p.remarks} ${p.shift}`.toLowerCase();
+          const hay = `${p.id} ${p.batchNo || ''} ${motorName(p.motorId)} ${p.operatorName} ${p.remarks} ${p.shift}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       }).sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
 
       const tb = document.getElementById('prodTableBody');
+      const tf = document.getElementById('prodTableFoot');
       if (rows.length === 0) {
         tb.innerHTML = `<tr><td colspan="9" class="empty-state">${state.settings.lang === 'hi' ? 'कोई रिकॉर्ड नहीं मिला।' : 'No records found.'}</td></tr>`;
+        if (tf) tf.innerHTML = '';
         return;
       }
+      const totQty = rows.reduce((s, r) => s + Number(r.qty || 0), 0);
       tb.innerHTML = rows.map(p => `
         <tr>
-          <td><span class="badge badge-gray">${esc(p.id)}</span></td>
+          <td><span class="badge badge-gray">${esc(p.id)}</span>${p.batchNo ? '<div style="font-size:10px;color:var(--text-muted);">' + esc(p.batchNo) + '</div>' : ''}</td>
           <td>${esc(p.date)}</td>
           <td><span class="badge badge-blue">${esc(p.shift)}</span></td>
           <td><strong>${esc(motorName(p.motorId))}</strong></td>
@@ -5715,6 +6179,9 @@
           </td>
         </tr>
       `).join('');
+      if (tf) {
+        tf.innerHTML = `<tr><td colspan="4">कुल (${rows.length} रिकॉर्ड)</td><td class="num">${totQty}</td><td colspan="4"></td></tr>`;
+      }
 
       tb.querySelectorAll('[data-edit-prod]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -5726,7 +6193,13 @@
           document.getElementById('prodMotor').value = rec.motorId;
           document.getElementById('prodQty').value = rec.qty;
           document.getElementById('prodEntryType').value = rec.entryType || 'Fresh Production';
-          document.getElementById('prodOperator').value = rec.operatorName || '';
+          const opSel = document.getElementById('prodOperator');
+          const opVal = rec.operatorName || '';
+          if (opVal && !Array.from(opSel.options).some(o => o.value === opVal)) {
+            const o = document.createElement('option'); o.value = opVal; o.textContent = opVal; opSel.appendChild(o);
+          }
+          opSel.value = opVal;
+          const pbEl = document.getElementById('prodBatch'); if (pbEl) pbEl.value = rec.batchNo || '';
           document.getElementById('prodMachine').value = rec.machineId || '';
           document.getElementById('prodRemarks').value = rec.remarks || '';
           document.getElementById('prodEditBadge').style.display = 'inline-flex';
@@ -5856,7 +6329,12 @@
           document.getElementById('replMotor').value = rec.motorId;
           document.getElementById('replQty').value = rec.qty;
           document.getElementById('replFor').value = rec.replacedFor || '';
-          document.getElementById('replOperator').value = rec.operatorName || '';
+          const rOp = document.getElementById('replOperator');
+          const rVal = rec.operatorName || '';
+          if (rVal && !Array.from(rOp.options).some(o => o.value === rVal)) {
+            const o = document.createElement('option'); o.value = rVal; o.textContent = rVal; rOp.appendChild(o);
+          }
+          rOp.value = rVal;
           document.getElementById('replRemarks').value = rec.remarks || '';
           document.getElementById('replEditBadge').style.display = 'inline-flex';
           window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6046,7 +6524,12 @@
           document.getElementById('testPass').value = rec.passQty;
           document.getElementById('testFail').value = rec.failQty;
           document.getElementById('testMultiDefect').checked = !!rec.multiDefect;
-          document.getElementById('testOperator').value = rec.operatorName || '';
+          const tOp = document.getElementById('testOperator');
+          const tVal = rec.operatorName || '';
+          if (tVal && !Array.from(tOp.options).some(o => o.value === tVal)) {
+            const o = document.createElement('option'); o.value = tVal; o.textContent = tVal; tOp.appendChild(o);
+          }
+          tOp.value = tVal;
           document.getElementById('testRemarks').value = rec.remarks || '';
           document.querySelectorAll('#testRejGrid .rej-qty-input').forEach(inp => {
             const cat = inp.getAttribute('data-cat');
@@ -7583,6 +8066,20 @@
         headers = ['Code', 'Employee Name', 'Issues', 'Materials Taken (Qty + Unit)'];
         rows = eRows.map(r => [r.code || '-', r.name, String(r.issueCount), Object.entries(r.itemMap).map(([k, v]) => `${k}: ${Number(v.toFixed(2))}`).join(', ') || '-']);
         summaryLines = [`Total Employees: ${eRows.length}`];
+      } else if (reportType === 'plan_vs_actual') {
+        title = 'Production Plan vs Actual Report';
+        headers = ['Plan ID', 'Start', 'Due', 'Motor Item', 'Target', 'Produced', 'Pending', 'Progress %', 'Status'];
+        let tTgt = 0, tDone = 0;
+        rows = (state.productionPlans || []).filter(pl => !motorFilter || pl.motorId === motorFilter).map(pl => {
+          const done = (state.productions || []).filter(p => p.motorId === pl.motorId && p.date >= pl.date && p.date <= pl.dueDate).reduce((s, p) => s + Number(p.qty || 0), 0);
+          const tgt = Number(pl.targetQty || 0);
+          const pend = Math.max(0, tgt - done);
+          const pct = tgt > 0 ? Math.min(100, (done / tgt) * 100) : 0;
+          const st = done >= tgt ? 'Completed' : (done > 0 ? 'In Progress' : 'Pending');
+          tTgt += tgt; tDone += done;
+          return [pl.id, pl.date, pl.dueDate, motorName(pl.motorId), String(tgt), String(done), String(pend), pct.toFixed(1) + '%', st];
+        });
+        summaryLines = [`Total Plans: ${rows.length}`, `Total Target: ${tTgt}`, `Total Produced: ${tDone}`, `Pending: ${Math.max(0, tTgt - tDone)}`];
       } else if (reportType === 'item_store') {
         title = 'Item Wise Raw Material Issued Report';
         const iRows = getItemWiseStoreData(from, to);
@@ -7750,6 +8247,28 @@
       bEl.innerHTML = ds.rows.length
         ? ds.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
         : `<tr><td colspan="${ds.headers.length}" class="empty-state">चयनित फ़िल्टर के लिए कोई रिपोर्ट डेटा नहीं मिला।</td></tr>`;
+      const fEl = document.getElementById('repPrevFoot');
+      if (fEl) {
+        if (!ds.rows.length) { fEl.innerHTML = ''; }
+        else {
+          const totals = ds.headers.map((h, ci) => {
+            if (ci === 0) return `कुल (${ds.rows.length})`;
+            if (/rate|%|id|date|shift|code|status/i.test(h)) return '';
+            let sum = 0, hasNum = false, isRs = false;
+            ds.rows.forEach(r => {
+              const raw = String(r[ci] || '').trim();
+              if (/^Rs\s*[\d,.]+$/i.test(raw) || /^₹\s*[\d,.]+$/.test(raw)) { isRs = true; hasNum = true; sum += parseFloat(raw.replace(/[^0-9.-]/g, '')) || 0; }
+              else if (/^-?\d+(\.\d+)?$/.test(raw)) { hasNum = true; sum += parseFloat(raw) || 0; }
+            });
+            if (!hasNum) return '';
+            return isRs ? ('Rs ' + sum.toFixed(2)) : (Number.isInteger(sum) ? String(sum) : sum.toFixed(1));
+          });
+          fEl.innerHTML = `<tr>${totals.map(t => `<td>${esc(t)}</td>`).join('')}</tr>`;
+        }
+      }
+      document.querySelectorAll('[data-rep-pick]').forEach(c => {
+        c.classList.toggle('active', c.getAttribute('data-rep-pick') === repType);
+      });
     }
 
     ['pdfReportType', 'expFrom', 'expTo', 'expMotor', 'expEmp', 'expWork'].forEach(id => {
@@ -8801,7 +9320,7 @@
     // ==================== RENDER DISPATCHER & INIT ====================
     function renderCurrentView() {
       if (currentView === 'dashboard') renderDashboard();
-      else if (currentView === 'production') renderProductionTable();
+      else if (currentView === 'production') { renderProductionTable(); renderPlanTable(); renderBomAndMrp(); renderProdReportsView(); }
       else if (currentView === 'replacement') renderReplacementView();
       else if (currentView === 'testing') renderTestingTable();
       else if (currentView === 'theka') { renderThekaTable(); renderEmployeeWiseReport(); renderWorkWiseReport(); }
@@ -9557,8 +10076,392 @@
       renderDashboard();
     }
 
+
+    // ==================== PRODUCTION ERP SUITE (PLANS, BOM/MRP, REPORTS, LIVE CALC) ====================
+    (function initProductionErpSuite() {
+      if (!Array.isArray(state.productionPlans)) state.productionPlans = [];
+      if (!Array.isArray(state.boms)) state.boms = [];
+
+      document.querySelectorAll('#prodTabs .subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-ptab');
+          document.querySelectorAll('#prodTabs .subtab').forEach(b => b.classList.toggle('active', b === btn));
+          document.querySelectorAll('.prod-panel').forEach(p => p.style.display = 'none');
+          const panel = document.getElementById('ppanel-' + tab);
+          if (panel) panel.style.display = 'block';
+          if (tab === 'plan') renderPlanTable();
+          else if (tab === 'bom') renderBomAndMrp();
+          else if (tab === 'reports') renderProdReportsView();
+          else renderProductionTable();
+        });
+      });
+
+      ['prodMotor', 'prodQty', 'prodDate'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateProdCalcBanner);
+        if (el) el.addEventListener('change', updateProdCalcBanner);
+      });
+      ['prodFilterShift', 'prodFilterMotor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', renderProductionTable);
+      });
+      const clrBtn = document.getElementById('prodClearFilterBtn');
+      if (clrBtn) {
+        clrBtn.addEventListener('click', () => {
+          const s = document.getElementById('prodFilterShift'); if (s) s.value = '';
+          const m = document.getElementById('prodFilterMotor'); if (m) m.value = '';
+          renderProductionTable();
+        });
+      }
+
+      function updateTestBanner() {
+        const b = document.getElementById('testCalcBanner');
+        if (!b) return;
+        const tot = parseInt((document.getElementById('testTotal') || {}).value || '0', 10) || 0;
+        const pass = parseInt((document.getElementById('testPass') || {}).value || '0', 10) || 0;
+        const fail = parseInt((document.getElementById('testFail') || {}).value || '0', 10) || 0;
+        const pPct = tot > 0 ? ((pass / tot) * 100).toFixed(1) : '0.0';
+        const fPct = tot > 0 ? ((fail / tot) * 100).toFixed(1) : '0.0';
+        b.innerHTML = `<span>✅ पास दर (Yield): <strong>${pPct}%</strong> (${pass}/${tot})</span><span>❌ रिजेक्शन (Fail): <strong style="color:var(--danger);">${fPct}%</strong> (${fail})</span>`;
+      }
+      ['testTotal', 'testPass', 'testFail'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', updateTestBanner);
+      });
+
+      document.querySelectorAll('[data-rep-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.getAttribute('data-rep-pick');
+          const sel = document.getElementById('pdfReportType');
+          if (sel) { sel.value = val; renderReportCenterPreview(); }
+        });
+      });
+
+      const planDateEl = document.getElementById('planDate');
+      const planDueEl = document.getElementById('planDueDate');
+      if (planDateEl && !planDateEl.value) planDateEl.value = TODAY_STR;
+      if (planDueEl && !planDueEl.value) planDueEl.value = shiftDate(TODAY_STR, 7);
+
+      const planResetBtn = document.getElementById('planResetBtn');
+      if (planResetBtn) {
+        planResetBtn.addEventListener('click', () => {
+          document.getElementById('planEditId').value = '';
+          document.getElementById('planDate').value = TODAY_STR;
+          document.getElementById('planDueDate').value = shiftDate(TODAY_STR, 7);
+          document.getElementById('planTargetQty').value = '';
+          document.getElementById('planPriority').value = 'Normal';
+          document.getElementById('planRemarks').value = '';
+          document.getElementById('planEditBadge').style.display = 'none';
+        });
+      }
+
+      const planForm = document.getElementById('planForm');
+      if (planForm) {
+        planForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!Array.isArray(state.productionPlans)) state.productionPlans = [];
+          const editId = document.getElementById('planEditId').value;
+          const date = document.getElementById('planDate').value;
+          const dueDate = document.getElementById('planDueDate').value;
+          const motorId = document.getElementById('planMotor').value;
+          const targetQty = parseInt(document.getElementById('planTargetQty').value, 10) || 0;
+          const priority = document.getElementById('planPriority').value;
+          const remarks = document.getElementById('planRemarks').value.trim();
+          if (!date || !dueDate || !motorId || targetQty <= 0) { showToast('कृपया प्लान की सभी जानकारी भरें।', 'error'); return; }
+          const ts = nowISO();
+          if (editId) {
+            const idx = state.productionPlans.findIndex(x => x.id === editId);
+            if (idx >= 0) state.productionPlans[idx] = { ...state.productionPlans[idx], date, dueDate, motorId, targetQty, priority, remarks, updatedAt: ts };
+            showToast('प्रोडक्शन प्लान अपडेट हो गया!', 'success');
+          } else {
+            state.productionPlans.unshift({ id: genId('PLN'), date, dueDate, motorId, targetQty, priority, remarks, createdAt: ts, updatedAt: ts });
+            showToast('नया प्रोडक्शन प्लान सहेजा गया!', 'success');
+          }
+          await saveState();
+          if (planResetBtn) planResetBtn.click();
+          renderPlanTable();
+          renderProdSummaryKpis();
+        });
+      }
+
+      const bomForm = document.getElementById('bomForm');
+      if (bomForm) {
+        bomForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!Array.isArray(state.boms)) state.boms = [];
+          const motorId = document.getElementById('bomMotor').value;
+          const rawId = document.getElementById('bomRawMat').value;
+          const qtyPerUnit = parseFloat(document.getElementById('bomQtyPerUnit').value) || 0;
+          if (!motorId || !rawId || qtyPerUnit <= 0) { showToast('सही BOM विवरण भरें।', 'error'); return; }
+          const ex = state.boms.find(x => x.motorId === motorId && x.rawId === rawId);
+          if (ex) ex.qtyPerUnit = qtyPerUnit;
+          else state.boms.push({ id: genId('BOM'), motorId, rawId, qtyPerUnit });
+          await saveState();
+          document.getElementById('bomQtyPerUnit').value = '';
+          showToast('BOM आइटम सहेजा गया!', 'success');
+          renderBomAndMrp();
+        });
+      }
+      ['mrpMotor', 'mrpQty'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', renderBomAndMrp);
+        if (el) el.addEventListener('change', renderBomAndMrp);
+      });
+
+      const pFrom = document.getElementById('prepFrom');
+      const pTo = document.getElementById('prepTo');
+      if (pFrom && !pFrom.value) pFrom.value = TODAY_STR.slice(0, 8) + '01';
+      if (pTo && !pTo.value) pTo.value = TODAY_STR;
+
+      ['prepType', 'prepFrom', 'prepTo', 'prepMotor', 'prepShift', 'prepOperator'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => renderProdReportsView());
+      });
+      document.querySelectorAll('[data-prep-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-prep-preset');
+          if (p === 'today') { pFrom.value = TODAY_STR; pTo.value = TODAY_STR; }
+          else if (p === '7d') { pFrom.value = shiftDate(TODAY_STR, -6); pTo.value = TODAY_STR; }
+          else if (p === 'month') { pFrom.value = TODAY_STR.slice(0, 8) + '01'; pTo.value = TODAY_STR; }
+          else { pFrom.value = ''; pTo.value = ''; }
+          renderProdReportsView();
+        });
+      });
+
+      function buildProdSubReportDataset() {
+        const mode = (document.getElementById('prepType') || {}).value || 'date_wise';
+        const from = (document.getElementById('prepFrom') || {}).value || '';
+        const to = (document.getElementById('prepTo') || {}).value || '';
+        const fMotor = (document.getElementById('prepMotor') || {}).value || '';
+        const fShift = (document.getElementById('prepShift') || {}).value || '';
+        const fOp = (document.getElementById('prepOperator') || {}).value || '';
+        const prods = (state.productions || []).filter(p => {
+          if (from && p.date < from) return false;
+          if (to && p.date > to) return false;
+          if (fMotor && p.motorId !== fMotor) return false;
+          if (fShift && p.shift !== fShift) return false;
+          if (fOp && (p.operatorName || '') !== fOp) return false;
+          return true;
+        });
+        const rangeLabel = `${from || 'Start'} to ${to || TODAY_STR}`;
+        let title = 'Production Report', headers = [], rows = [], foot = [];
+        const totalQty = prods.reduce((s, p) => s + Number(p.qty || 0), 0);
+
+        if (mode === 'date_wise') {
+          title = 'तारीख-वार प्रोडक्शन रिपोर्ट (Date-wise Production)';
+          headers = ['तारीख (Date)', 'एंट्री संख्या', 'Shift A', 'Shift B', 'Shift C / Gen', 'कुल प्रोडक्शन (Qty)'];
+          const map = {};
+          prods.forEach(p => {
+            if (!map[p.date]) map[p.date] = { date: p.date, cnt: 0, a: 0, b: 0, c: 0, tot: 0 };
+            map[p.date].cnt++;
+            const q = Number(p.qty || 0);
+            if (p.shift === 'Shift A') map[p.date].a += q;
+            else if (p.shift === 'Shift B') map[p.date].b += q;
+            else map[p.date].c += q;
+            map[p.date].tot += q;
+          });
+          const list = Object.values(map).sort((x, y) => y.date.localeCompare(x.date));
+          rows = list.map(r => [r.date, String(r.cnt), String(r.a), String(r.b), String(r.c), String(r.tot)]);
+          foot = ['कुल योग (Total)', String(prods.length), String(list.reduce((s,r)=>s+r.a,0)), String(list.reduce((s,r)=>s+r.b,0)), String(list.reduce((s,r)=>s+r.c,0)), String(totalQty)];
+        } else if (mode === 'motor_wise') {
+          title = 'मोटर-वार प्रोडक्शन रिपोर्ट (Motor-wise Summary)';
+          headers = ['मोटर आइटम', 'बैच / एंट्री', 'कुल Fresh Qty', 'हिस्सा (Share %)'];
+          const map = {};
+          prods.forEach(p => {
+            if (!map[p.motorId]) map[p.motorId] = { name: motorName(p.motorId), cnt: 0, qty: 0 };
+            map[p.motorId].cnt++; map[p.motorId].qty += Number(p.qty || 0);
+          });
+          const list = Object.values(map).sort((x, y) => y.qty - x.qty);
+          rows = list.map(r => [r.name, String(r.cnt), String(r.qty), totalQty > 0 ? ((r.qty / totalQty) * 100).toFixed(1) + '%' : '0%']);
+          foot = ['कुल योग (Total)', String(prods.length), String(totalQty), '100%'];
+        } else if (mode === 'shift_wise') {
+          title = 'शिफ्ट-वार प्रोडक्शन रिपोर्ट (Shift-wise Summary)';
+          headers = ['शिफ्ट (Shift)', 'कुल एंट्री', 'कुल प्रोडक्शन (Qty)', 'हिस्सा (%)'];
+          const map = {};
+          prods.forEach(p => {
+            const sh = p.shift || 'General';
+            if (!map[sh]) map[sh] = { sh, cnt: 0, qty: 0 };
+            map[sh].cnt++; map[sh].qty += Number(p.qty || 0);
+          });
+          const list = Object.values(map).sort((x, y) => y.qty - x.qty);
+          rows = list.map(r => [r.sh, String(r.cnt), String(r.qty), totalQty > 0 ? ((r.qty / totalQty) * 100).toFixed(1) + '%' : '0%']);
+          foot = ['कुल योग (Total)', String(prods.length), String(totalQty), '100%'];
+        } else if (mode === 'operator_wise') {
+          title = 'ऑपरेटर-वार प्रोडक्शन रिपोर्ट (Operator-wise Summary)';
+          headers = ['ऑपरेटर / कर्मचारी', 'कुल एंट्री', 'कुल प्रोडक्शन (Qty)', 'हिस्सा (%)'];
+          const map = {};
+          prods.forEach(p => {
+            const op = p.operatorName || 'Unassigned';
+            if (!map[op]) map[op] = { op, cnt: 0, qty: 0 };
+            map[op].cnt++; map[op].qty += Number(p.qty || 0);
+          });
+          const list = Object.values(map).sort((x, y) => y.qty - x.qty);
+          rows = list.map(r => [r.op, String(r.cnt), String(r.qty), totalQty > 0 ? ((r.qty / totalQty) * 100).toFixed(1) + '%' : '0%']);
+          foot = ['कुल योग (Total)', String(prods.length), String(totalQty), '100%'];
+        } else {
+          title = 'प्रोडक्शन प्लान बनाम वास्तविक (Plan vs Actual)';
+          headers = ['Plan ID', 'मोटर आइटम', 'अवधि', 'लक्ष्य (Target)', 'उत्पादन (Actual)', 'शेष (Pending)', 'प्रगति %'];
+          let tTgt = 0, tAct = 0;
+          rows = (state.productionPlans || []).filter(pl => !fMotor || pl.motorId === fMotor).map(pl => {
+            const done = (state.productions || []).filter(p => p.motorId === pl.motorId && p.date >= pl.date && p.date <= pl.dueDate).reduce((s, p) => s + Number(p.qty || 0), 0);
+            const tgt = Number(pl.targetQty || 0);
+            tTgt += tgt; tAct += done;
+            const pct = tgt > 0 ? ((done / tgt) * 100).toFixed(1) + '%' : '0%';
+            return [pl.id, motorName(pl.motorId), `${pl.date} → ${pl.dueDate}`, String(tgt), String(done), String(Math.max(0, tgt - done)), pct];
+          });
+          foot = ['कुल योग', `${rows.length} प्लान`, '-', String(tTgt), String(tAct), String(Math.max(0, tTgt - tAct)), tTgt > 0 ? ((tAct / tTgt) * 100).toFixed(1) + '%' : '0%'];
+        }
+        return { title, rangeLabel, headers, rows, foot, prods, totalQty, summaryLines: [`Total Production: ${totalQty} Units`, `Total Entries: ${prods.length}`] };
+      }
+
+      window.renderProdReportsView = function() {
+        const kpiEl = document.getElementById('prepKpis');
+        const hEl = document.getElementById('prepHead');
+        const bEl = document.getElementById('prepBody');
+        const fEl = document.getElementById('prepFoot');
+        const tEl = document.getElementById('prepTitle');
+        const mEl = document.getElementById('prepMeta');
+        if (!hEl || !bEl) return;
+        const ds = buildProdSubReportDataset();
+        if (tEl) tEl.textContent = ds.title;
+        if (mEl) mEl.textContent = `अवधि: ${ds.rangeLabel} | रिकॉर्ड: ${ds.prods.length}`;
+        if (kpiEl) {
+          const uniqMotors = new Set(ds.prods.map(p => p.motorId)).size;
+          const avgPerEntry = ds.prods.length ? Math.round(ds.totalQty / ds.prods.length) : 0;
+          kpiEl.innerHTML = `
+            <div class="kpi-card blue"><div class="kpi-label">कुल प्रोडक्शन (Qty)</div><div class="kpi-value">${ds.totalQty}</div></div>
+            <div class="kpi-card green"><div class="kpi-label">कुल एंट्री (Batches)</div><div class="kpi-value">${ds.prods.length}</div></div>
+            <div class="kpi-card purple"><div class="kpi-label">सक्रिय मोटर प्रकार</div><div class="kpi-value">${uniqMotors}</div></div>
+            <div class="kpi-card orange"><div class="kpi-label">औसत / बैच</div><div class="kpi-value">${avgPerEntry}</div></div>
+          `;
+        }
+        hEl.innerHTML = `<tr>${ds.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>`;
+        bEl.innerHTML = ds.rows.length
+          ? ds.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+          : `<tr><td colspan="${ds.headers.length}" class="empty-state">चयनित फ़िल्टर के लिए कोई प्रोडक्शन डेटा नहीं मिला।</td></tr>`;
+        if (fEl) fEl.innerHTML = ds.rows.length && ds.foot.length ? `<tr>${ds.foot.map(c => `<td>${esc(c)}</td>`).join('')}</tr>` : '';
+      };
+
+      const pXlsx = document.getElementById('prepXlsxBtn');
+      if (pXlsx) pXlsx.addEventListener('click', () => {
+        const ds = buildProdSubReportDataset();
+        const wsData = [[ds.title], [`Range: ${ds.rangeLabel}`], [], ds.headers, ...ds.rows, ds.foot];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(wsData), 'Production_Report');
+        XLSX.writeFile(wb, `MAHA_PROD_REPORT_${TODAY_STR}.xlsx`);
+        showToast('Excel डाउनलोड हो गया!', 'success');
+      });
+      const pPdf = document.getElementById('prepPdfBtn');
+      if (pPdf) pPdf.addEventListener('click', () => {
+        const ds = buildProdSubReportDataset();
+        const bytes = generateA4PdfBytes(ds);
+        downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `MAHA_PROD_REPORT_${TODAY_STR}.pdf`);
+        showToast('PDF डाउनलोड हो गया!', 'success');
+      });
+      const pPrt = document.getElementById('prepPrintBtn');
+      if (pPrt) pPrt.addEventListener('click', () => {
+        const ds = buildProdSubReportDataset();
+        const pa = document.getElementById('printArea');
+        pa.innerHTML = `
+          <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
+            <h1 style="font-size:18pt;margin:0;">MAHA INDUSTRIES</h1>
+            <div style="font-size:12pt;font-weight:700;margin-top:4px;">${esc(ds.title)}</div>
+            <div style="font-size:9.5pt;color:#475569;margin-top:2px;">Date Range: ${esc(ds.rangeLabel)} | Generated: ${fmtTime(nowISO())}</div>
+          </div>
+          <table>
+            <thead><tr>${ds.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+            <tbody>${ds.rows.length ? ds.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${ds.headers.length}">No data</td></tr>`}</tbody>
+            ${ds.foot.length ? `<tfoot><tr>${ds.foot.map(c => `<td>${esc(c)}</td>`).join('')}</tr></tfoot>` : ''}
+          </table>
+        `;
+        window.print();
+      });
+    })();
+
+    function renderPlanTable() {
+      const tb = document.getElementById('planTableBody');
+      if (!tb) return;
+      const plans = state.productionPlans || [];
+      if (!plans.length) { tb.innerHTML = '<tr><td colspan="9" class="empty-state">कोई प्रोडक्शन प्लान दर्ज नहीं है।</td></tr>'; return; }
+      tb.innerHTML = plans.map(pl => {
+        const done = (state.productions || []).filter(p => p.motorId === pl.motorId && p.date >= pl.date && p.date <= pl.dueDate).reduce((s, p) => s + Number(p.qty || 0), 0);
+        const tgt = Number(pl.targetQty || 0);
+        const pend = Math.max(0, tgt - done);
+        const pct = tgt > 0 ? Math.min(100, Math.round((done / tgt) * 100)) : 0;
+        const stBadge = done >= tgt ? '<span class="badge badge-green">Completed</span>' : (done > 0 ? '<span class="badge badge-blue">In Progress</span>' : '<span class="badge badge-gray">Pending</span>');
+        return `
+          <tr>
+            <td><span class="badge badge-gray">${esc(pl.id)}</span></td>
+            <td>${esc(pl.date)} → ${esc(pl.dueDate)}</td>
+            <td><strong>${esc(motorName(pl.motorId))}</strong></td>
+            <td class="num"><strong>${tgt}</strong></td>
+            <td class="num" style="color:var(--success);font-weight:700;">${done}</td>
+            <td class="num" style="color:${pend > 0 ? 'var(--danger)' : 'var(--success)'};font-weight:700;">${pend}</td>
+            <td>${pct}%<div class="progress-mini"><div style="width:${pct}%;"></div></div></td>
+            <td>${stBadge}</td>
+            <td>
+              <button class="btn btn-sm" data-edit-plan="${esc(pl.id)}">✏️</button>
+              <button class="btn btn-sm btn-danger" data-del-plan="${esc(pl.id)}">🗑</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      tb.querySelectorAll('[data-edit-plan]').forEach(btn => btn.addEventListener('click', () => {
+        const pl = (state.productionPlans || []).find(x => x.id === btn.getAttribute('data-edit-plan'));
+        if (!pl) return;
+        document.getElementById('planEditId').value = pl.id;
+        document.getElementById('planDate').value = pl.date;
+        document.getElementById('planDueDate').value = pl.dueDate;
+        document.getElementById('planMotor').value = pl.motorId;
+        document.getElementById('planTargetQty').value = pl.targetQty;
+        document.getElementById('planPriority').value = pl.priority || 'Normal';
+        document.getElementById('planRemarks').value = pl.remarks || '';
+        document.getElementById('planEditBadge').style.display = 'inline-flex';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+      tb.querySelectorAll('[data-del-plan]').forEach(btn => btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-del-plan');
+        const ok = await showConfirm('Delete Plan', `क्या आप प्लान <b>${esc(id)}</b> हटाना चाहते हैं?`);
+        if (!ok) return;
+        state.productionPlans = (state.productionPlans || []).filter(x => x.id !== id);
+        await saveState();
+        renderPlanTable();
+        renderProdSummaryKpis();
+      }));
+    }
+
+    function renderBomAndMrp() {
+      const tb = document.getElementById('bomTableBody');
+      const mrpTb = document.getElementById('mrpTableBody');
+      const boms = state.boms || [];
+      if (tb) {
+        tb.innerHTML = boms.length ? boms.map(b => {
+          const rm = (state.rawMaterials || []).find(r => r.id === b.rawId);
+          return `<tr><td><strong>${esc(motorName(b.motorId))}</strong></td><td>${esc(rawLabel(b.rawId))}</td><td class="num"><strong>${b.qtyPerUnit}</strong></td><td>${esc(rm ? rm.unit : '-')}</td><td><button class="btn btn-sm btn-danger" data-del-bom="${esc(b.id)}">🗑</button></td></tr>`;
+        }).join('') : '<tr><td colspan="5" class="empty-state">कोई BOM सेट नहीं है।</td></tr>';
+        tb.querySelectorAll('[data-del-bom]').forEach(btn => btn.addEventListener('click', async () => {
+          const id = btn.getAttribute('data-del-bom');
+          state.boms = (state.boms || []).filter(x => x.id !== id);
+          await saveState();
+          renderBomAndMrp();
+        }));
+      }
+      if (mrpTb) {
+        const mId = (document.getElementById('mrpMotor') || {}).value || '';
+        const qty = parseFloat((document.getElementById('mrpQty') || {}).value || '0') || 0;
+        const rows = boms.filter(b => b.motorId === mId);
+        mrpTb.innerHTML = rows.length ? rows.map(b => {
+          const rm = (state.rawMaterials || []).find(r => r.id === b.rawId);
+          const req = (Number(b.qtyPerUnit || 0) * qty).toFixed(2);
+          const issued = (state.storeIssues || []).filter(s => s.itemId === b.rawId).reduce((a, s) => a + Number(s.qty || 0), 0);
+          return `<tr><td><strong>${esc(rawLabel(b.rawId))}</strong></td><td class="num">${b.qtyPerUnit} ${esc(rm ? rm.unit : '')}</td><td class="num" style="color:var(--primary);font-weight:800;">${req} ${esc(rm ? rm.unit : '')}</td><td class="num">${issued.toFixed(1)} ${esc(rm ? rm.unit : '')}</td></tr>`;
+        }).join('') : '<tr><td colspan="4" class="empty-state">इस मोटर के लिए BOM जोड़ें।</td></tr>';
+      }
+    }
+
     initApp();
   })();
+
   </script>
 </body>
 </html>
