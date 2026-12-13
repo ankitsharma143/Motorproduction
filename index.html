@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v4.2 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v4.3 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -2126,12 +2126,19 @@
                     <input type="date" id="empRepTo" />
                   </div>
                   <div class="form-group">
-                    <label data-i18n="searchEmp">कर्मचारी खोजें</label>
-                    <input type="text" id="empRepSearch" placeholder="नाम खोजें..." />
+                    <label for="empRepSelect">👤 कर्मचारी चुनें (Employee)</label>
+                    <select id="empRepSelect"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="empRepWorkSelect">🛠️ ठेका काम चुनें (Work)</label>
+                    <select id="empRepWorkSelect"></select>
                   </div>
                 </div>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+                  <button type="button" class="btn btn-sm btn-primary" id="empRepModeSummary">📊 सारांश (Employee + Work)</button>
+                  <button type="button" class="btn btn-sm" id="empRepModeDetail">📋 तारीख-वार (Date-wise)</button>
                   <button class="btn btn-sm" id="empRepAllBtn" data-i18n="allTime">सभी रिकॉर्ड</button>
+                  <span style="flex:1;"></span>
                   <button class="btn btn-success btn-sm" data-quick-xlsx="emp">⬇ Excel (.xlsx)</button>
                   <button class="btn btn-danger btn-sm" data-quick-pdf="employee_theka">⬇ PDF (.pdf)</button>
                   <button class="btn btn-primary btn-sm" data-quick-print="employee_theka">🖨 A4 Print</button>
@@ -2141,40 +2148,12 @@
             <div class="kpi-grid" id="empRepKpis" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
             <div class="card">
               <div class="card-header">
-                <div class="card-title" data-i18n="empReportHeading">कर्मचारी-वार ठेका काम व भुगतान रिपोर्ट (Employee-Wise)</div>
+                <div class="card-title" data-i18n="empReportHeading">कर्मचारी-वार ठेका काम व भुगतान रिपोर्ट (Employee &amp; Work Report)</div>
               </div>
               <div class="table-wrap">
                 <table>
-                  <thead>
-                    <tr>
-                      <th data-i18n="employeeNameCol">कर्मचारी नाम</th>
-                      <th class="num">Entries</th>
-                      <th class="num" data-i18n="piecesCol">कुल पीस (हिस्सा)</th>
-                      <th class="num" data-i18n="totalAmtCol">कुल भुगतान राशि (₹)</th>
-                      <th data-i18n="workBreakdownCol">काम-वार विवरण (Work Breakdown)</th>
-                    </tr>
-                  </thead>
+                  <thead id="empRepTableHead"></thead>
                   <tbody id="empRepTableBody"></tbody>
-                </table>
-              </div>
-            </div>
-            <div class="card" style="margin-top:14px;">
-              <div class="card-header">
-                <div class="card-title">📋 विस्तृत रिपोर्ट: कर्मचारी नाम + काम + तारीख (Employee &amp; Work Detail)</div>
-              </div>
-              <div class="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>तारीख (Date)</th>
-                      <th>कर्मचारी नाम (Employee)</th>
-                      <th>काम का नाम (Work)</th>
-                      <th class="num">पीस (Qty)</th>
-                      <th class="num">रेट (₹)</th>
-                      <th class="num">राशि (₹)</th>
-                    </tr>
-                  </thead>
-                  <tbody id="empRepDetailTableBody"></tbody>
                 </table>
               </div>
             </div>
@@ -2194,12 +2173,17 @@
                     <input type="date" id="wrkRepTo" />
                   </div>
                   <div class="form-group">
-                    <label data-i18n="searchWork">काम खोजें</label>
-                    <input type="text" id="wrkRepSearch" placeholder="Winding, Assembly..." />
+                    <label for="wrkRepSelect">🛠️ ठेका काम चुनें (Work)</label>
+                    <select id="wrkRepSelect"></select>
+                  </div>
+                  <div class="form-group">
+                    <label for="wrkRepEmpSelect">👤 कर्मचारी चुनें (Employee)</label>
+                    <select id="wrkRepEmpSelect"></select>
                   </div>
                 </div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
                   <button class="btn btn-sm" id="wrkRepAllBtn" data-i18n="allTime">सभी रिकॉर्ड</button>
+                  <span style="flex:1;"></span>
                   <button class="btn btn-success btn-sm" data-quick-xlsx="work">⬇ Excel (.xlsx)</button>
                   <button class="btn btn-danger btn-sm" data-quick-pdf="work_theka">⬇ PDF (.pdf)</button>
                   <button class="btn btn-primary btn-sm" data-quick-print="work_theka">🖨 A4 Print</button>
@@ -2209,18 +2193,17 @@
             <div class="kpi-grid" id="wrkRepKpis" style="grid-template-columns:repeat(3,minmax(0,1fr));"></div>
             <div class="card">
               <div class="card-header">
-                <div class="card-title" data-i18n="workReportHeading">काम-वार ठेका उत्पादन व भुगतान रिपोर्ट (Work-Wise)</div>
+                <div class="card-title" data-i18n="workReportHeading">काम-वार ठेका उत्पादन व भुगतान रिपोर्ट (Work &amp; Employee Report)</div>
               </div>
               <div class="table-wrap">
                 <table>
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th data-i18n="workItemLabel">काम का नाम (Work)</th>
+                      <th>काम का नाम (Work Name)</th>
+                      <th>कर्मचारी नाम (Employee)</th>
                       <th class="num" data-i18n="rateCol">रेट/पीस (₹)</th>
                       <th class="num" data-i18n="piecesCol">कुल पीस</th>
                       <th class="num" data-i18n="totalAmtCol">कुल राशि (₹)</th>
-                      <th data-i18n="empBreakdownCol">शामिल कर्मचारी (Employees Breakdown)</th>
                     </tr>
                   </thead>
                   <tbody id="wrkRepTableBody"></tbody>
@@ -2528,11 +2511,41 @@
         <!-- 8. EXPORTS (EXCEL & PDF) -->
         <section class="view" id="view-exports">
           <div class="card">
-            <div class="card-header">
-              <div class="card-title" data-i18n="exportFilterHeading">रिपोर्ट अवधि चुनें (Report Date Range)</div>
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div class="card-title">📊 <span data-i18n="exportFilterHeading">प्रोफेशनल रिपोर्ट व एक्सपोर्ट सेंटर (MIS Reports)</span></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" data-exp-preset="today">आज (Today)</button>
+                <button type="button" class="btn btn-sm" data-exp-preset="7d">7 दिन</button>
+                <button type="button" class="btn btn-sm" data-exp-preset="month">इस महीने</button>
+                <button type="button" class="btn btn-sm" data-exp-preset="all">सभी रिकॉर्ड</button>
+              </div>
             </div>
             <div class="card-body">
               <div class="form-grid">
+                <div class="form-group">
+                  <label for="pdfReportType" data-i18n="selectPdfReport">रिपोर्ट चुनें (Report Type)</label>
+                  <select id="pdfReportType">
+                    <optgroup label="ठेका काम व कर्मचारी भुगतान (Theka &amp; Labor)">
+                      <option value="employee_theka" selected>Employee + Work Report (कर्मचारी व काम रिपोर्ट)</option>
+                      <option value="work_theka">Work + Employee Report (काम व कर्मचारी रिपोर्ट)</option>
+                      <option value="theka_register">Theka Work Register (तारीख-वार रजिस्टर)</option>
+                    </optgroup>
+                    <optgroup label="प्रोडक्शन व क्वालिटी (Production &amp; QC)">
+                      <option value="daily_production">Daily Production Report</option>
+                      <option value="daily_testing">Daily Testing Report</option>
+                      <option value="replacement">Replacement Motor Report</option>
+                      <option value="rejection">Rejection Category Report</option>
+                      <option value="item_wise">Item Wise Summary Report</option>
+                      <option value="monthly">Monthly Production &amp; QC Report</option>
+                      <option value="complete">Complete Date Range Report</option>
+                    </optgroup>
+                    <optgroup label="रॉ मटेरियल स्टोर (Store)">
+                      <option value="store_register">Store Material Issue Register</option>
+                      <option value="employee_store">Employee Wise Store Report</option>
+                      <option value="item_store">Item Wise Store Report</option>
+                    </optgroup>
+                  </select>
+                </div>
                 <div class="form-group">
                   <label data-i18n="fromDate">शुरुआती तारीख</label>
                   <input type="date" id="expFrom" />
@@ -2542,82 +2555,42 @@
                   <input type="date" id="expTo" />
                 </div>
                 <div class="form-group">
-                  <label data-i18n="filterMotor">मोटर आइटम</label>
+                  <label for="expEmp">👤 कर्मचारी चुनें (Employee)</label>
+                  <select id="expEmp"></select>
+                </div>
+                <div class="form-group">
+                  <label for="expWork">🛠️ ठेका काम चुनें (Theka Work)</label>
+                  <select id="expWork"></select>
+                </div>
+                <div class="form-group">
+                  <label data-i18n="filterMotor">मोटर आइटम (Motor)</label>
                   <select id="expMotor"></select>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="grid-2">
-            <!-- Excel Export Card -->
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">📊 <span data-i18n="excelExportTitle">Excel Workbook Export (.xlsx)</span></div>
-                <span class="badge badge-green">14 Sheets</span>
+          <!-- Live Professional MIS Report Sheet -->
+          <div class="card" id="reportLivePreviewCard" style="margin-top:14px;">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;border-radius:12px 12px 0 0;">
+              <div>
+                <div style="font-size:11px;letter-spacing:1px;opacity:.8;text-transform:uppercase;">MAHA INDUSTRIES • MANAGEMENT INFORMATION REPORT</div>
+                <div id="repPrevTitle" style="font-size:17px;font-weight:800;margin-top:2px;">Employee + Work Report</div>
+                <div id="repPrevMeta" style="font-size:12px;opacity:.88;margin-top:2px;"></div>
               </div>
-              <div class="card-body">
-                <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-i18n="excelDesc">
-                  वास्तविक .xlsx फ़ाइल डाउनलोड करें (100% ऑफ़लाइन)। इसमें 7 अलग-अलग शीट्स, कॉलम हेडर, ऑटोमेटिक SUM फॉर्मूला और फ़िल्टर शामिल हैं:
-                </p>
-                <ul style="font-size:13px;margin:0 0 16px 18px;line-height:1.8;">
-                  <li>1. Daily Production</li>
-                  <li>2. Replacement Register</li>
-                  <li>3. Testing Register</li>
-                  <li>4. Rejection Category Report</li>
-                  <li>5. Item Wise Summary</li>
-                  <li>6. Date Wise Summary</li>
-                  <li>7. Master Data</li>
-                  <li>8. Theka Work Register</li>
-                  <li>9. Employee Wise Theka Report</li>
-                  <li>10. Work Wise Theka Report</li>
-                  <li>11. Store Issue Register</li>
-                  <li>12. Employee Wise Store Report</li>
-                  <li>13. Item Wise Store Report</li>
-                  <li>14. Employee + Work Detail (कर्मचारी व काम)</li>
-                </ul>
-                <button class="btn btn-success btn-lg" id="downloadXlsxBtn" style="width:100%;">
-                  ⬇ <span data-i18n="downloadExcelBtn">Excel (.xlsx) डाउनलोड करें</span>
-                </button>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-success btn-sm" id="downloadXlsxBtn">📊 Excel (.xlsx)</button>
+                <button class="btn btn-danger btn-sm" id="downloadPdfBtn">⬇ PDF (.pdf)</button>
+                <button class="btn btn-sm" id="printReportBtn" style="background:#fff;color:#0f172a;font-weight:700;">🖨 A4 Print</button>
               </div>
             </div>
-
-            <!-- PDF Export Card -->
-            <div class="card">
-              <div class="card-header">
-                <div class="card-title">📄 <span data-i18n="pdfExportTitle">A4 PDF रिपोर्ट व प्रिंट</span></div>
-                <span class="badge badge-red">A4 Ready</span>
-              </div>
-              <div class="card-body">
-                <div class="form-group" style="margin-bottom:14px;">
-                  <label for="pdfReportType" data-i18n="selectPdfReport">रिपोर्ट का प्रकार चुनें</label>
-                  <select id="pdfReportType">
-                    <option value="daily_production">Daily Production Report</option>
-                    <option value="daily_testing">Daily Testing Report</option>
-                    <option value="replacement">Replacement Report</option>
-                    <option value="rejection">Rejection Report</option>
-                    <option value="item_wise">Item Wise Report</option>
-                    <option value="monthly">Monthly Production Report</option>
-                    <option value="complete">Complete Date Range Report</option>
-                    <option value="employee_theka">Employee Wise Theka Report (कर्मचारी-वार ठेका)</option>
-                    <option value="work_theka">Work Wise Theka Report (काम-वार ठेका)</option>
-                    <option value="theka_register">Theka Work Register (ठेका रजिस्टर)</option>
-                    <option value="store_register">Store Material Issue Register (स्टोर इश्यू)</option>
-                    <option value="employee_store">Employee Wise Store Report (कर्मचारी-वार मटेरियल)</option>
-                    <option value="item_store">Item Wise Store Report (आइटम-वार मटेरियल)</option>
-                  </select>
-                </div>
-                <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px;" data-i18n="pdfDesc">
-                  हर PDF में MAHA INDUSTRIES का नाम, रिपोर्ट शीर्षक, अवधि, तालिका, कुल संख्या, श्रेणी सारांश, पेज नंबर और जनरेशन तारीख शामिल होती है।
-                </p>
-                <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                  <button class="btn btn-danger btn-lg" id="downloadPdfBtn" style="flex:1;">
-                    ⬇ <span data-i18n="downloadPdfBtn">PDF डाउनलोड करें (.pdf)</span>
-                  </button>
-                  <button class="btn btn-primary btn-lg" id="printReportBtn" style="flex:1;">
-                    🖨 <span data-i18n="printReportBtn">A4 प्रिंट / PDF सेव</span>
-                  </button>
-                </div>
+            <div class="card-body">
+              <div id="repPrevSummary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;"></div>
+              <div class="table-wrap" style="border:1px solid var(--border);border-radius:10px;">
+                <table>
+                  <thead id="repPrevHead"></thead>
+                  <tbody id="repPrevBody"></tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -4434,6 +4407,24 @@
           (state.works || []).map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
         if (prev) tfWrk.value = prev;
       }
+      const allEmpOpts = `<option value="">${state.settings.lang === 'hi' ? 'सभी कर्मचारी (All Employees)' : 'All Employees'}</option>` +
+        (state.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.code || '')})</option>`).join('');
+      const allWorkOpts = `<option value="">${state.settings.lang === 'hi' ? 'सभी काम (All Works)' : 'All Works'}</option>` +
+        (state.works || []).map(w => `<option value="${esc(w.id)}">${esc(w.name)} — ₹${w.rate || 0}</option>`).join('');
+      ['expEmp', 'empRepSelect', 'wrkRepEmpSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = allEmpOpts;
+        if (prev) el.value = prev;
+      });
+      ['expWork', 'empRepWorkSelect', 'wrkRepSelect'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = allWorkOpts;
+        if (prev) el.value = prev;
+      });
       renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
       renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
 
@@ -6375,139 +6366,191 @@
       renderThekaTable();
     });
 
+    let empRepViewMode = 'summary';
     function renderEmployeeWiseReport() {
-      const from = document.getElementById('empRepFrom').value;
-      const to = document.getElementById('empRepTo').value;
-      const q = document.getElementById('empRepSearch').value || '';
-      const rows = getEmployeeWiseThekaData(from, to, q);
+      const from = (document.getElementById('empRepFrom') || {}).value || '';
+      const to = (document.getElementById('empRepTo') || {}).value || '';
+      const empId = (document.getElementById('empRepSelect') || {}).value || '';
+      const workId = (document.getElementById('empRepWorkSelect') || {}).value || '';
+      const entries = getFilteredThekaEntries(from, to, empId, workId);
 
-      const totEmps = rows.filter(r => r.totalPieces > 0).length;
-      const totPcs = rows.reduce((s, r) => s + r.totalPieces, 0);
-      const totAmt = rows.reduce((s, r) => s + r.totalAmount, 0);
+      const empSet = new Set();
+      let totPcs = 0, totAmt = 0;
+      const summaryMap = {};
+      const detailRows = [];
+
+      entries.forEach(x => {
+        const emps = x.employeeIds && x.employeeIds.length ? x.employeeIds : [];
+        const cnt = Math.max(1, emps.length);
+        const pcs = Number(x.qty || 0) / cnt;
+        const amt = Number(x.totalAmount || 0) / cnt;
+        const wNm = workShort(x.workId);
+        emps.forEach(eid => {
+          if (empId && eid !== empId) return;
+          empSet.add(eid);
+          totPcs += pcs;
+          totAmt += amt;
+          const eNm = empName(eid);
+          detailRows.push({ date: x.date, emp: eNm, work: wNm, qty: pcs, rate: Number(x.rate || 0), amt });
+          const key = `${eid}__${x.workId}`;
+          if (!summaryMap[key]) summaryMap[key] = { emp: eNm, work: wNm, count: 0, qty: 0, rate: Number(x.rate || 0), amt: 0 };
+          summaryMap[key].count += 1;
+          summaryMap[key].qty += pcs;
+          summaryMap[key].amt += amt;
+        });
+      });
 
       document.getElementById('empRepKpis').innerHTML = `
-        <div class="kpi-card" style="--kpi-color:#2563eb"><div class="kpi-label">Active Employees</div><div class="kpi-value" style="color:#2563eb">${totEmps}</div></div>
+        <div class="kpi-card" style="--kpi-color:#2563eb"><div class="kpi-label">Active Employees</div><div class="kpi-value" style="color:#2563eb">${empSet.size}</div></div>
         <div class="kpi-card" style="--kpi-color:#0f766e"><div class="kpi-label">Total Pieces Completed</div><div class="kpi-value" style="color:#0f766e">${totPcs.toFixed(1)}</div></div>
         <div class="kpi-card" style="--kpi-color:#16a34a"><div class="kpi-label">Total Payable Amount</div><div class="kpi-value" style="color:#16a34a">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div></div>
       `;
 
+      const th = document.getElementById('empRepTableHead');
       const tb = document.getElementById('empRepTableBody');
-      if (rows.length === 0) {
-        tb.innerHTML = `<tr><td colspan="5" class="empty-state">No employee records found.</td></tr>`;
-        return;
-      }
-      tb.innerHTML = rows.map(r => {
-        const wBadges = Object.entries(r.workMap).map(([wk, v]) =>
-          `<span class="badge badge-blue" style="margin:2px;">${esc(wk)}: ${v.pcs.toFixed(1)} pcs (₹${v.amt.toFixed(0)})</span>`
-        ).join('') || '-';
-        return `
+      if (empRepViewMode === 'summary') {
+        th.innerHTML = '<tr><th>कर्मचारी नाम (Employee)</th><th>काम का नाम (Work)</th><th class="num">Entries</th><th class="num">कुल पीस (Qty)</th><th class="num">रेट (₹)</th><th class="num">भुगतान राशि (₹)</th></tr>';
+        const sRows = Object.values(summaryMap).sort((a, b) => a.emp.localeCompare(b.emp) || b.amt - a.amt);
+        if (!sRows.length) {
+          tb.innerHTML = '<tr><td colspan="6" class="empty-state">चयनित फ़िल्टर में कोई रिकॉर्ड नहीं मिला।</td></tr>';
+          return;
+        }
+        tb.innerHTML = sRows.map(r => `
           <tr>
-            <td><strong>${esc(r.name)}</strong> <span style="font-size:11px;color:var(--text-muted);">${esc(r.code)}</span></td>
-            <td class="num">${r.entryCount}</td>
-            <td class="num"><strong>${r.totalPieces.toFixed(1)}</strong></td>
-            <td class="num" style="color:var(--success);font-weight:800;">₹${r.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-            <td class="wrap">${wBadges}</td>
+            <td><strong>${esc(r.emp)}</strong></td>
+            <td>${esc(r.work)}</td>
+            <td class="num">${r.count}</td>
+            <td class="num"><strong>${Number(r.qty.toFixed(1))}</strong></td>
+            <td class="num">₹${r.rate}</td>
+            <td class="num" style="color:var(--success);font-weight:800;">₹${r.amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+          </tr>
+        `).join('') + `
+          <tr style="background:var(--surface-2);font-weight:800;">
+            <td colspan="2">TOTAL</td>
+            <td class="num">${sRows.reduce((s, r) => s + r.count, 0)}</td>
+            <td class="num">${totPcs.toFixed(1)}</td>
+            <td></td>
+            <td class="num" style="color:var(--success);">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
           </tr>
         `;
-      }).join('') + `
-        <tr style="background:var(--surface-2);font-weight:800;">
-          <td>TOTAL</td>
-          <td class="num">${rows.reduce((s, r) => s + r.entryCount, 0)}</td>
-          <td class="num">${totPcs.toFixed(1)}</td>
-          <td class="num" style="color:var(--success);">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-          <td></td>
-        </tr>
-      `;
-
-      const detTb = document.getElementById('empRepDetailTableBody');
-      if (detTb) {
-        const ql = (q || '').trim().toLowerCase();
-        const detailRows = [];
-        getFilteredThekaEntries(from, to).forEach(x => {
-          const emps = x.employeeIds && x.employeeIds.length ? x.employeeIds : [];
-          const cnt = Math.max(1, emps.length);
-          const pcs = Number(x.qty || 0) / cnt;
-          const amt = Number(x.totalAmount || 0) / cnt;
-          const wNm = workLabel(x.workId);
-          emps.forEach(eid => {
-            const eNm = empName(eid);
-            if (ql && !`${eNm} ${wNm} ${x.date}`.toLowerCase().includes(ql)) return;
-            detailRows.push({ date: x.date, emp: eNm, work: wNm, qty: pcs, rate: Number(x.rate || 0), amt });
-          });
-        });
-        detTb.innerHTML = detailRows.length
-          ? detailRows.map(d => `
-              <tr>
-                <td>${esc(d.date)}</td>
-                <td><strong>${esc(d.emp)}</strong></td>
-                <td>${esc(d.work)}</td>
-                <td class="num"><strong>${Number(d.qty.toFixed(1))}</strong></td>
-                <td class="num">₹${d.rate}</td>
-                <td class="num" style="color:var(--success);font-weight:700;">₹${d.amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-              </tr>
-            `).join('')
-          : `<tr><td colspan="6" class="empty-state">कोई काम एंट्री नहीं मिली।</td></tr>`;
+      } else {
+        th.innerHTML = '<tr><th>तारीख (Date)</th><th>कर्मचारी नाम (Employee)</th><th>काम का नाम (Work)</th><th class="num">पीस (Qty)</th><th class="num">रेट (₹)</th><th class="num">भुगतान राशि (₹)</th></tr>';
+        if (!detailRows.length) {
+          tb.innerHTML = '<tr><td colspan="6" class="empty-state">चयनित फ़िल्टर में कोई रिकॉर्ड नहीं मिला।</td></tr>';
+          return;
+        }
+        tb.innerHTML = detailRows.map(d => `
+          <tr>
+            <td>${esc(d.date)}</td>
+            <td><strong>${esc(d.emp)}</strong></td>
+            <td>${esc(d.work)}</td>
+            <td class="num"><strong>${Number(d.qty.toFixed(1))}</strong></td>
+            <td class="num">₹${d.rate}</td>
+            <td class="num" style="color:var(--success);font-weight:800;">₹${d.amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+          </tr>
+        `).join('') + `
+          <tr style="background:var(--surface-2);font-weight:800;">
+            <td colspan="3">TOTAL (${detailRows.length} Entries)</td>
+            <td class="num">${totPcs.toFixed(1)}</td>
+            <td></td>
+            <td class="num" style="color:var(--success);">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+          </tr>
+        `;
       }
     }
 
-    ['empRepFrom', 'empRepTo'].forEach(id => document.getElementById(id).addEventListener('change', renderEmployeeWiseReport));
-    document.getElementById('empRepSearch').addEventListener('input', renderEmployeeWiseReport);
+    ['empRepFrom', 'empRepTo', 'empRepSelect', 'empRepWorkSelect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderEmployeeWiseReport);
+    });
+    document.getElementById('empRepModeSummary').addEventListener('click', () => {
+      empRepViewMode = 'summary';
+      document.getElementById('empRepModeSummary').classList.add('btn-primary');
+      document.getElementById('empRepModeDetail').classList.remove('btn-primary');
+      renderEmployeeWiseReport();
+    });
+    document.getElementById('empRepModeDetail').addEventListener('click', () => {
+      empRepViewMode = 'detail';
+      document.getElementById('empRepModeDetail').classList.add('btn-primary');
+      document.getElementById('empRepModeSummary').classList.remove('btn-primary');
+      renderEmployeeWiseReport();
+    });
     document.getElementById('empRepAllBtn').addEventListener('click', () => {
       document.getElementById('empRepFrom').value = '';
       document.getElementById('empRepTo').value = '';
-      document.getElementById('empRepSearch').value = '';
+      document.getElementById('empRepSelect').value = '';
+      document.getElementById('empRepWorkSelect').value = '';
       renderEmployeeWiseReport();
     });
 
     function renderWorkWiseReport() {
-      const from = document.getElementById('wrkRepFrom').value;
-      const to = document.getElementById('wrkRepTo').value;
-      const q = document.getElementById('wrkRepSearch').value || '';
-      const rows = getWorkWiseThekaData(from, to, q);
+      const from = (document.getElementById('wrkRepFrom') || {}).value || '';
+      const to = (document.getElementById('wrkRepTo') || {}).value || '';
+      const workId = (document.getElementById('wrkRepSelect') || {}).value || '';
+      const empId = (document.getElementById('wrkRepEmpSelect') || {}).value || '';
+      const entries = getFilteredThekaEntries(from, to, empId, workId);
 
-      const totPcs = rows.reduce((s, r) => s + r.totalPieces, 0);
-      const totAmt = rows.reduce((s, r) => s + r.totalAmount, 0);
+      const workSet = new Set();
+      const rowMap = {};
+      let totPcs = 0, totAmt = 0;
+
+      entries.forEach(x => {
+        const emps = x.employeeIds && x.employeeIds.length ? x.employeeIds : [];
+        const cnt = Math.max(1, emps.length);
+        const pcs = Number(x.qty || 0) / cnt;
+        const amt = Number(x.totalAmount || 0) / cnt;
+        const wNm = workShort(x.workId);
+        emps.forEach(eid => {
+          if (empId && eid !== empId) return;
+          workSet.add(x.workId);
+          totPcs += pcs;
+          totAmt += amt;
+          const eNm = empName(eid);
+          const key = `${x.workId}__${eid}`;
+          if (!rowMap[key]) rowMap[key] = { work: wNm, emp: eNm, rate: Number(x.rate || 0), qty: 0, amt: 0 };
+          rowMap[key].qty += pcs;
+          rowMap[key].amt += amt;
+        });
+      });
+
       document.getElementById('wrkRepKpis').innerHTML = `
-        <div class="kpi-card" style="--kpi-color:#7c3aed"><div class="kpi-label">Work Categories</div><div class="kpi-value" style="color:#7c3aed">${rows.length}</div></div>
-        <div class="kpi-card" style="--kpi-color:#0f766e"><div class="kpi-label">Total Pieces</div><div class="kpi-value" style="color:#0f766e">${totPcs}</div></div>
+        <div class="kpi-card" style="--kpi-color:#7c3aed"><div class="kpi-label">Active Works</div><div class="kpi-value" style="color:#7c3aed">${workSet.size}</div></div>
+        <div class="kpi-card" style="--kpi-color:#0f766e"><div class="kpi-label">Total Pieces</div><div class="kpi-value" style="color:#0f766e">${totPcs.toFixed(1)}</div></div>
         <div class="kpi-card" style="--kpi-color:#16a34a"><div class="kpi-label">Total Payout (₹)</div><div class="kpi-value" style="color:#16a34a">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</div></div>
       `;
 
       const tb = document.getElementById('wrkRepTableBody');
-      if (rows.length === 0) {
-        tb.innerHTML = `<tr><td colspan="6" class="empty-state">No work records found.</td></tr>`;
+      const rows = Object.values(rowMap).sort((a, b) => a.work.localeCompare(b.work) || b.amt - a.amt);
+      if (!rows.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="empty-state">चयनित फ़िल्टर में कोई काम रिकॉर्ड नहीं मिला।</td></tr>';
         return;
       }
-      tb.innerHTML = rows.map(r => {
-        const eBadges = Object.entries(r.empMap).map(([en, v]) =>
-          `<span class="badge badge-purple" style="margin:2px;">${esc(en)}: ${v.pcs.toFixed(1)} pcs (₹${v.amt.toFixed(0)})</span>`
-        ).join('') || '-';
-        return `
-          <tr>
-            <td><span class="badge badge-gray">${esc(r.code || '-')}</span></td>
-            <td><strong>${esc(r.name)}</strong> ${r.nameHi ? `<span style="color:var(--text-muted);font-size:12px;">(${esc(r.nameHi)})</span>` : ''}</td>
-            <td class="num">₹${r.rate}</td>
-            <td class="num"><strong>${r.totalPieces}</strong></td>
-            <td class="num" style="color:var(--success);font-weight:800;">₹${r.totalAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-            <td class="wrap">${eBadges}</td>
-          </tr>
-        `;
-      }).join('') + `
+      tb.innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${esc(r.work)}</strong></td>
+          <td>${esc(r.emp)}</td>
+          <td class="num">₹${r.rate}</td>
+          <td class="num"><strong>${Number(r.qty.toFixed(1))}</strong></td>
+          <td class="num" style="color:var(--success);font-weight:800;">₹${r.amt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
+        </tr>
+      `).join('') + `
         <tr style="background:var(--surface-2);font-weight:800;">
           <td colspan="3">TOTAL</td>
-          <td class="num">${totPcs}</td>
+          <td class="num">${totPcs.toFixed(1)}</td>
           <td class="num" style="color:var(--success);">₹${totAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}</td>
-          <td></td>
         </tr>
       `;
     }
 
-    ['wrkRepFrom', 'wrkRepTo'].forEach(id => document.getElementById(id).addEventListener('change', renderWorkWiseReport));
-    document.getElementById('wrkRepSearch').addEventListener('input', renderWorkWiseReport);
+    ['wrkRepFrom', 'wrkRepTo', 'wrkRepSelect', 'wrkRepEmpSelect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderWorkWiseReport);
+    });
     document.getElementById('wrkRepAllBtn').addEventListener('click', () => {
       document.getElementById('wrkRepFrom').value = '';
       document.getElementById('wrkRepTo').value = '';
-      document.getElementById('wrkRepSearch').value = '';
+      document.getElementById('wrkRepSelect').value = '';
+      document.getElementById('wrkRepEmpSelect').value = '';
       renderWorkWiseReport();
     });
 
@@ -6528,7 +6571,9 @@
         const rType = btn.getAttribute('data-quick-pdf');
         const from = rType === 'employee_theka' ? document.getElementById('empRepFrom').value : (rType === 'work_theka' ? document.getElementById('wrkRepFrom').value : '');
         const to = rType === 'employee_theka' ? document.getElementById('empRepTo').value : (rType === 'work_theka' ? document.getElementById('wrkRepTo').value : '');
-        const ds = buildReportDataset(rType, from, to, '');
+        const empF = rType === 'employee_theka' ? document.getElementById('empRepSelect').value : (rType === 'work_theka' ? document.getElementById('wrkRepEmpSelect').value : '');
+        const wrkF = rType === 'employee_theka' ? document.getElementById('empRepWorkSelect').value : (rType === 'work_theka' ? document.getElementById('wrkRepSelect').value : '');
+        const ds = buildReportDataset(rType, from, to, '', empF, wrkF);
         const bytes = generateA4PdfBytes(ds);
         const fname = `MAHA_INDUSTRIES_${rType}_${TODAY_STR}.pdf`;
         downloadBlob(new Blob([bytes], { type: 'application/pdf' }), fname);
@@ -6540,7 +6585,9 @@
         const rType = btn.getAttribute('data-quick-print');
         const from = rType === 'employee_theka' ? document.getElementById('empRepFrom').value : document.getElementById('wrkRepFrom').value;
         const to = rType === 'employee_theka' ? document.getElementById('empRepTo').value : document.getElementById('wrkRepTo').value;
-        const ds = buildReportDataset(rType, from, to, '');
+        const empF = rType === 'employee_theka' ? document.getElementById('empRepSelect').value : (rType === 'work_theka' ? document.getElementById('wrkRepEmpSelect').value : '');
+        const wrkF = rType === 'employee_theka' ? document.getElementById('empRepWorkSelect').value : (rType === 'work_theka' ? document.getElementById('wrkRepSelect').value : '');
+        const ds = buildReportDataset(rType, from, to, '', empF, wrkF);
         const pa = document.getElementById('printArea');
         pa.innerHTML = `
           <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
@@ -7357,7 +7404,7 @@
     });
 
     // ==================== 8B. OFFLINE REAL A4 PDF GENERATOR + PRINT ====================
-    function buildReportDataset(reportType, from, to, motorFilter) {
+    function buildReportDataset(reportType, from, to, motorFilter, empFilter = '', workFilter = '') {
       const m = getMetricsForRange(from, to, motorFilter);
       const rangeLabel = `${from || 'Start'} to ${to || TODAY_STR}`;
       let title = 'Complete Date Range Report';
@@ -7404,35 +7451,63 @@
         summaryLines = [`Period Total Fresh: ${m.freshQty} | Repl: ${m.replQty} | Work: ${m.totalWork} | Fail: ${m.failQty}`];
       } else if (reportType === 'employee_theka') {
         title = 'Employee + Work Piece-Rate (Theka) Report';
-        const eRows = getEmployeeWiseThekaData(from, to);
+        const tEntries = getFilteredThekaEntries(from, to, empFilter, workFilter);
         headers = ['Employee Name', 'Work Name', 'Pcs', 'Rate', 'Payable (Rs)'];
         colWidths = [130, 215, 52, 52, 74];
-        rows = [];
-        eRows.forEach(r => {
-          Object.entries(r.workMap).forEach(([wk, v]) => {
-            rows.push([r.name, wk, v.pcs.toFixed(1), 'Rs ' + (v.rate || 0), 'Rs ' + v.amt.toFixed(2)]);
+        const sumMap = {};
+        const empSet = new Set();
+        let tPcs = 0, tAmt = 0;
+        tEntries.forEach(x => {
+          const emps = x.employeeIds || [];
+          const cnt = Math.max(1, emps.length);
+          const pcs = Number(x.qty || 0) / cnt;
+          const amt = Number(x.totalAmount || 0) / cnt;
+          emps.forEach(eid => {
+            if (empFilter && eid !== empFilter) return;
+            empSet.add(eid);
+            tPcs += pcs;
+            tAmt += amt;
+            const k = `${eid}__${x.workId}`;
+            if (!sumMap[k]) sumMap[k] = { emp: empName(eid), work: workShort(x.workId), pcs: 0, rate: Number(x.rate || 0), amt: 0 };
+            sumMap[k].pcs += pcs;
+            sumMap[k].amt += amt;
           });
         });
-        const tPcs = eRows.reduce((s, r) => s + r.totalPieces, 0);
-        const tAmt = eRows.reduce((s, r) => s + r.totalAmount, 0);
-        summaryLines = [`Active Employees: ${eRows.length} | Total Pieces: ${tPcs.toFixed(1)} | Total Payable: Rs ${tAmt.toFixed(2)}`];
+        rows = Object.values(sumMap)
+          .sort((a, b) => a.emp.localeCompare(b.emp) || b.amt - a.amt)
+          .map(r => [r.emp, r.work, r.pcs.toFixed(1), 'Rs ' + r.rate, 'Rs ' + r.amt.toFixed(2)]);
+        summaryLines = [`Active Employees: ${empSet.size} | Total Pieces: ${tPcs.toFixed(1)} | Total Payable: Rs ${tAmt.toFixed(2)}`];
       } else if (reportType === 'work_theka') {
         title = 'Work + Employee Piece-Rate (Theka) Report';
-        const wRows = getWorkWiseThekaData(from, to);
+        const tEntries = getFilteredThekaEntries(from, to, empFilter, workFilter);
         headers = ['Work Name', 'Employee Name', 'Rate', 'Pieces', 'Amount (Rs)'];
         colWidths = [215, 130, 52, 52, 74];
-        rows = [];
-        wRows.forEach(r => {
-          Object.entries(r.empMap).forEach(([en, v]) => {
-            rows.push([r.name, en, 'Rs ' + r.rate, v.pcs.toFixed(1), 'Rs ' + v.amt.toFixed(2)]);
+        const sumMap = {};
+        const wrkSet = new Set();
+        let tPcs = 0, tAmt = 0;
+        tEntries.forEach(x => {
+          const emps = x.employeeIds || [];
+          const cnt = Math.max(1, emps.length);
+          const pcs = Number(x.qty || 0) / cnt;
+          const amt = Number(x.totalAmount || 0) / cnt;
+          emps.forEach(eid => {
+            if (empFilter && eid !== empFilter) return;
+            wrkSet.add(x.workId);
+            tPcs += pcs;
+            tAmt += amt;
+            const k = `${x.workId}__${eid}`;
+            if (!sumMap[k]) sumMap[k] = { work: workShort(x.workId), emp: empName(eid), rate: Number(x.rate || 0), pcs: 0, amt: 0 };
+            sumMap[k].pcs += pcs;
+            sumMap[k].amt += amt;
           });
         });
-        const tPcs = wRows.reduce((s, r) => s + r.totalPieces, 0);
-        const tAmt = wRows.reduce((s, r) => s + r.totalAmount, 0);
-        summaryLines = [`Active Works: ${wRows.length} | Total Pieces: ${tPcs} | Total Payout: Rs ${tAmt.toFixed(2)}`];
+        rows = Object.values(sumMap)
+          .sort((a, b) => a.work.localeCompare(b.work) || b.amt - a.amt)
+          .map(r => [r.work, r.emp, 'Rs ' + r.rate, r.pcs.toFixed(1), 'Rs ' + r.amt.toFixed(2)]);
+        summaryLines = [`Active Works: ${wrkSet.size} | Total Pieces: ${tPcs.toFixed(1)} | Total Payout: Rs ${tAmt.toFixed(2)}`];
       } else if (reportType === 'theka_register') {
         title = 'Theka / Piece-Rate Work Register';
-        const tRows = getFilteredThekaEntries(from, to);
+        const tRows = getFilteredThekaEntries(from, to, empFilter, workFilter);
         headers = ['Date', 'Employee(s)', 'Work Name', 'Pcs', 'Rate', 'Total Rs'];
         colWidths = [62, 125, 188, 42, 46, 60];
         rows = tRows.map(x => [x.date, (x.employeeIds || []).map(empName).join(', '), workShort(x.workId), String(x.qty), 'Rs ' + x.rate, 'Rs ' + x.totalAmount]);
@@ -7586,12 +7661,65 @@
       return new TextEncoder().encode(pdf);
     }
 
+    function renderReportCenterPreview() {
+      const repEl = document.getElementById('pdfReportType');
+      if (!repEl) return;
+      const repType = repEl.value;
+      const from = (document.getElementById('expFrom') || {}).value || '';
+      const to = (document.getElementById('expTo') || {}).value || '';
+      const motor = (document.getElementById('expMotor') || {}).value || '';
+      const empF = (document.getElementById('expEmp') || {}).value || '';
+      const wrkF = (document.getElementById('expWork') || {}).value || '';
+      const ds = buildReportDataset(repType, from, to, motor, empF, wrkF);
+
+      const tEl = document.getElementById('repPrevTitle');
+      const mEl = document.getElementById('repPrevMeta');
+      const sEl = document.getElementById('repPrevSummary');
+      const hEl = document.getElementById('repPrevHead');
+      const bEl = document.getElementById('repPrevBody');
+      if (!tEl || !hEl || !bEl) return;
+
+      const filterTags = [`अवधि: ${ds.rangeLabel}`];
+      if (empF) filterTags.push(`कर्मचारी: ${empName(empF)}`);
+      if (wrkF) filterTags.push(`काम: ${workShort(wrkF)}`);
+      if (motor) filterTags.push(`मोटर: ${motorName(motor)}`);
+
+      tEl.textContent = ds.title;
+      mEl.textContent = filterTags.join('  |  ');
+      sEl.innerHTML = (ds.summaryLines || []).map(l =>
+        `<div style="background:var(--surface-2);border:1px solid var(--border);padding:8px 12px;border-radius:8px;font-size:12.5px;font-weight:700;color:var(--text);">${esc(l)}</div>`
+      ).join('');
+      hEl.innerHTML = `<tr>${ds.headers.map(h => `<th>${esc(h)}</th>`).join('')}</tr>`;
+      bEl.innerHTML = ds.rows.length
+        ? ds.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+        : `<tr><td colspan="${ds.headers.length}" class="empty-state">चयनित फ़िल्टर के लिए कोई रिपोर्ट डेटा नहीं मिला।</td></tr>`;
+    }
+
+    ['pdfReportType', 'expFrom', 'expTo', 'expMotor', 'expEmp', 'expWork'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderReportCenterPreview);
+    });
+    document.querySelectorAll('[data-exp-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.getAttribute('data-exp-preset');
+        const f = document.getElementById('expFrom');
+        const t = document.getElementById('expTo');
+        if (p === 'today') { f.value = TODAY_STR; t.value = TODAY_STR; }
+        else if (p === '7d') { f.value = shiftDate(TODAY_STR, -6); t.value = TODAY_STR; }
+        else if (p === 'month') { f.value = TODAY_STR.slice(0, 8) + '01'; t.value = TODAY_STR; }
+        else { f.value = ''; t.value = ''; }
+        renderReportCenterPreview();
+      });
+    });
+
     document.getElementById('downloadPdfBtn').addEventListener('click', () => {
       const repType = document.getElementById('pdfReportType').value;
       const from = document.getElementById('expFrom').value;
       const to = document.getElementById('expTo').value;
       const motor = document.getElementById('expMotor').value;
-      const ds = buildReportDataset(repType, from, to, motor);
+      const empF = (document.getElementById('expEmp') || {}).value || '';
+      const wrkF = (document.getElementById('expWork') || {}).value || '';
+      const ds = buildReportDataset(repType, from, to, motor, empF, wrkF);
       const bytes = generateA4PdfBytes(ds);
       const fname = `MAHA_INDUSTRIES_${repType}_${TODAY_STR}.pdf`;
       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), fname);
@@ -7603,7 +7731,9 @@
       const from = document.getElementById('expFrom').value;
       const to = document.getElementById('expTo').value;
       const motor = document.getElementById('expMotor').value;
-      const ds = buildReportDataset(repType, from, to, motor);
+      const empF = (document.getElementById('expEmp') || {}).value || '';
+      const wrkF = (document.getElementById('expWork') || {}).value || '';
+      const ds = buildReportDataset(repType, from, to, motor, empF, wrkF);
       const pa = document.getElementById('printArea');
       pa.innerHTML = `
         <div style="border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:12px;">
@@ -8618,6 +8748,7 @@
       else if (currentView === 'replacement') renderReplacementView();
       else if (currentView === 'testing') renderTestingTable();
       else if (currentView === 'theka') { renderThekaTable(); renderEmployeeWiseReport(); renderWorkWiseReport(); }
+      else if (currentView === 'exports') { renderReportCenterPreview(); }
       else if (currentView === 'store') { renderStoreTable(); renderEmpStoreReport(); renderItemStoreReport(); }
       else if (currentView === 'register') renderRegisterView();
       else if (currentView === 'itemReport') renderItemReport();
@@ -9033,7 +9164,7 @@
       sel.parentNode.insertBefore(inp, sel);
     }
 
-    ['prodMotor', 'replMotor', 'testMotor', 'thekaWork', 'thekaMotor', 'storeItem', 'storeEmp', 'vpMotor', 'vpWork', 'vpStoreItem', 'vpStoreEmp', 'emDefaultWork'].forEach(id => {
+    ['prodMotor', 'replMotor', 'testMotor', 'thekaWork', 'thekaMotor', 'storeItem', 'storeEmp', 'vpMotor', 'vpWork', 'vpStoreItem', 'vpStoreEmp', 'emDefaultWork', 'expEmp', 'expWork', 'expMotor', 'empRepSelect', 'empRepWorkSelect', 'wrkRepSelect', 'wrkRepEmpSelect'].forEach(id => {
       attachSelectSearch(id, '🔍 नाम या कोड से खोजें...');
     });
 
