@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.7 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v3.8 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -1717,7 +1717,10 @@
         <section class="view" id="view-production">
           <div class="card">
             <div class="card-header">
-              <div class="card-title" id="prodFormTitle" data-i18n="prodFormHeading">नई दैनिक प्रोडक्शन एंट्री</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div class="card-title" id="prodFormTitle" data-i18n="prodFormHeading">नई दैनिक प्रोडक्शन एंट्री</div>
+                <button type="button" class="btn btn-voice btn-sm" onclick="openVoiceWithMode('production')">🎤 बोलकर प्रोडक्शन जोड़ें</button>
+              </div>
               <span class="badge badge-blue" id="prodEditBadge" style="display:none;">EDIT MODE</span>
             </div>
             <div class="card-body">
@@ -1806,7 +1809,10 @@
 
           <div class="card">
             <div class="card-header">
-              <div class="card-title" id="replFormTitle" data-i18n="replFormHeading">नई रिप्लेसमेंट मोटर एंट्री (Fresh से अलग)</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div class="card-title" id="replFormTitle" data-i18n="replFormHeading">नई रिप्लेसमेंट मोटर एंट्री (Fresh से अलग)</div>
+                <button type="button" class="btn btn-voice btn-sm" onclick="openVoiceWithMode('replacement')">🎤 बोलकर रिप्लेसमेंट जोड़ें</button>
+              </div>
               <span class="badge badge-purple" id="replEditBadge" style="display:none;">EDIT MODE</span>
             </div>
             <div class="card-body">
@@ -4871,33 +4877,60 @@
         .replace(/\s+/g, ' ').trim();
       const normClean = normalizeVoiceTokens(norm);
 
+      const editDist1 = (a, b) => {
+        if (a === b) return 0;
+        if (Math.abs(a.length - b.length) > 1) return 99;
+        let i = 0, j = 0, diff = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; }
+          else {
+            diff++;
+            if (diff > 1) return 99;
+            if (a.length > b.length) i++;
+            else if (b.length > a.length) j++;
+            else { i++; j++; }
+          }
+        }
+        return diff + (a.length - i) + (b.length - j);
+      };
+
+      const stopToks = new Set(['sf', 'mn', 'the', 'and', 'for', 'ne', 'ki', 'ke', 'ka', 'ko', 'se', 'me', 'hai', 'hain', 'aj', 'kal', 'aaj', 'motor', 'pis', 'piece', 'pcs', 'bnai', 'banai', 'kiya', 'kiye', 'kam', 'kaam', 'work', 'rate', 'rupay', 'rupees']);
+      const spokenWords = normClean.split(/\s+/).filter(w => w.length >= 2 && !stopToks.has(w));
+
+      // Fuzzy / partial work matcher (takes highest scoring work even on partial match)
       let matchedWork = null;
+      let bestWorkScore = 0;
       for (const w of (state.works || [])) {
         const wEn = (w.name || '').toLowerCase();
         const wHi = (w.nameHi || '').toLowerCase();
         const wCode = (w.code || '').toLowerCase();
         const wTok = normalizeVoiceTokens(w.name);
-        // Also match sub-part after ":" (e.g. "Motor 9 12" or "9 12" in "SF 13 MN : Motor 9"12V")
+        let score = 0;
+        if ((wEn && norm.includes(wEn)) || (wHi && norm.includes(wHi)) || (wCode && norm.includes(wCode))) score += 100;
+        if (wTok && normClean.includes(wTok)) score += 60;
         const parts = String(w.name || '').split(':').map(p => normalizeVoiceTokens(p)).filter(Boolean);
         const subTok = parts.length > 1 ? parts[parts.length - 1] : '';
-        const dimMatch = subTok.match(/\b(\d+\s+\d+)\b/);
-        const dimTok = dimMatch ? dimMatch[1] : '';
-        if (
-          (wEn && norm.includes(wEn)) ||
-          (wHi && norm.includes(wHi)) ||
-          (wCode && norm.includes(wCode)) ||
-          (wTok && normClean.includes(wTok)) ||
-          (subTok && subTok.length >= 4 && normClean.includes(subTok)) ||
-          (dimTok && normClean.includes(dimTok) && /motor|sf|बना|bnai|ki|पीस|piece|pcs/.test(norm))
-        ) {
+        if (subTok && subTok.length >= 3 && normClean.includes(subTok)) score += 45;
+        const dimMatch = wTok.match(/\b(\d+\s+\d+)\b/);
+        if (dimMatch && normClean.includes(dimMatch[1])) score += 35;
+        if (/motor|मोटर/.test(norm) && wTok.includes('motor')) score += 25;
+
+        // Token-level partial match (even 1-2 matching words like "iron", "flep", "tanke", "peti", "com", "cut")
+        const wWords = wTok.split(/\s+/).filter(x => x.length >= 3 && !stopToks.has(x));
+        for (const ww of wWords) {
+          if (spokenWords.some(sw => sw === ww || (sw.length >= 4 && ww.startsWith(sw)) || (ww.length >= 4 && sw.startsWith(ww)) || (ww.length >= 4 && editDist1(sw, ww) <= 1))) {
+            score += 15;
+          }
+        }
+        if (score > bestWorkScore) {
+          bestWorkScore = score;
           matchedWork = w;
-          break;
         }
       }
 
+      // Fuzzy / phonetic employee matcher (full name, first name, or close phonetic match)
       const matchedEmpIds = [];
       const matchedFirstNames = new Set();
-      // First pass: full name match (phonetic or exact)
       for (const emp of (state.employees || [])) {
         const full = (emp.name || '').toLowerCase().trim();
         const fullPh = normalizeVoiceTokens(full);
@@ -4908,11 +4941,12 @@
           }
         }
       }
-      // Second pass: first name match (only if that first name wasn't already matched with surname)
       for (const emp of (state.employees || [])) {
         const fullPh = normalizeVoiceTokens(emp.name);
         const firstPh = fullPh.split(/\s+/)[0];
-        if (firstPh && firstPh.length >= 3 && !matchedFirstNames.has(firstPh) && new RegExp(`\\b${firstPh}\\b`).test(normClean)) {
+        if (!firstPh || firstPh.length < 3 || matchedFirstNames.has(firstPh)) continue;
+        const hit = spokenWords.some(sw => sw === firstPh || (sw.length >= 4 && firstPh.length >= 4 && editDist1(sw, firstPh) <= 1));
+        if (hit) {
           matchedEmpIds.push(emp.id);
           matchedFirstNames.add(firstPh);
         }
@@ -4928,7 +4962,7 @@
           break;
         }
       }
-      let type = 'production';
+      let type = 'theka'; // Default First Priority: Employee Work (Theka)
       let parsedNewEmpName = '';
       let parsedNewEmpCode = '';
       let parsedNewItemName = '', parsedNewItemCode = '', parsedNewItemUnit = 'Pcs';
@@ -4966,8 +5000,8 @@
         type = 'replacement';
       } else if (matchedRaw || /(स्टोर|store|इश्यू|issue|किलो|kg|ग्राम|gram|लीटर|liter|रोल|roll|मटेरियल|material|वायर|wire|बेयरिंग|bearing)/.test(norm)) {
         type = 'store';
-      } else if (matchedWork || /(ठेका|theka|पीस|piece|pcs|मिलकर|रुपये|रेट|rate)/.test(norm) || matchedEmpIds.length > 0) {
-        type = 'theka';
+      } else if (/(डेली प्रोडक्शन|फ्रेश प्रोडक्शन|fresh production|daily production|प्रोडक्शन एंट्री|production entry)/.test(norm)) {
+        type = 'production';
       }
 
       // 3. Detect Motor Item (match name, code, or Hindi transliteration like मोटर ए / मोटर बी)
@@ -8695,6 +8729,18 @@
 
 
     // ==================== v3.4 LIVE: CLEAN UI & PRODUCTIVITY UPGRADES ====================
+
+    function openVoiceWithMode(mode) {
+      switchView('voice');
+      voiceModeLock = mode || 'auto';
+      document.querySelectorAll('#voiceModeChips .vchip').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-vmode') === voiceModeLock);
+      });
+      const hEl = document.getElementById('voiceModeHint');
+      if (hEl && VOICE_MODE_HINTS[voiceModeLock]) hEl.textContent = VOICE_MODE_HINTS[voiceModeLock];
+    }
+    window.openVoiceWithMode = openVoiceWithMode;
+
     let voiceModeLock = 'auto';
     const VOICE_MODE_HINTS = {
       auto: 'उदाहरण: "आज मोटर 9 24 की 50 मोटर टेस्ट हुईं, 45 पास, 5 फेल, 3 में हाई एम्पियर"',
