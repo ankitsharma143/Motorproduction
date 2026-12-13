@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v4.3 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v4.5 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -1724,7 +1724,7 @@
               <div id="vpThekaEmpSection" style="display:none;margin-top:12px;">
                 <div id="vpGroupChipsWrap" style="display:none;">
                 <label data-i18n="selectEmployeesLabel">कर्मचारी चुनें (एक या एक से अधिक — Group Work)</label>
-                <div class="emp-chip-grid" id="vpEmpChips"></div>
+                <div id="vpSelectedPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;"></div>
                 </div>
                 <div class="amount-banner" id="vpThekaCalcBanner">Total: ₹0 | Per Employee: ₹0</div>
               </div>
@@ -2059,12 +2059,21 @@
                       <input type="text" id="thekaRemarks" placeholder="कोई विवरण..." />
                     </div>
                     <div class="form-group full">
-                      <label data-i18n="selectEmployeesLabel">कर्मचारी चुनें (1 चुनें = अकेले काम, 2+ चुनें = मिलकर काम / बराबर हिस्सा) *</label>
-                      <div class="emp-chip-grid" id="thekaEmpChips"></div>
-                      <div style="display:flex;gap:8px;margin-top:10px;max-width:420px;">
-                        <input type="text" id="quickAddEmpName" placeholder="नया कर्मचारी नाम जोड़ें..." style="min-height:36px;padding:6px 10px;" />
-                        <button type="button" class="btn btn-sm" id="quickAddEmpBtn">+ जोड़ें</button>
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                        <label for="thekaEmpSelect" data-i18n="selectEmployeesLabel" style="margin:0;">कर्मचारी चुनें (1 = अकेले, 2+ = मिलकर काम) *</label>
+                        <button type="button" class="btn btn-sm" id="thekaGroupToggleBtn">👥 ग्रुप (2+)</button>
                       </div>
+                      <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end;max-width:680px;">
+                        <div>
+                          <select id="thekaEmpSelect"></select>
+                        </div>
+                        <div style="display:flex;gap:6px;">
+                          <input type="text" id="quickAddEmpName" placeholder="नया कर्मचारी नाम..." style="min-height:38px;padding:6px 10px;width:180px;" />
+                          <button type="button" class="btn btn-sm" id="quickAddEmpBtn">+ जोड़ें</button>
+                        </div>
+                      </div>
+                      <div id="thekaSelectedPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;"></div>
+                      
                     </div>
                   </div>
                   <div class="amount-banner" id="thekaCalcBanner">
@@ -4411,7 +4420,7 @@
         (state.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.code || '')})</option>`).join('');
       const allWorkOpts = `<option value="">${state.settings.lang === 'hi' ? 'सभी काम (All Works)' : 'All Works'}</option>` +
         (state.works || []).map(w => `<option value="${esc(w.id)}">${esc(w.name)} — ₹${w.rate || 0}</option>`).join('');
-      ['expEmp', 'empRepSelect', 'wrkRepEmpSelect'].forEach(id => {
+      ['expEmp', 'empRepSelect', 'wrkRepEmpSelect', 'thekaEmpSelect'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
@@ -4425,7 +4434,12 @@
         el.innerHTML = allWorkOpts;
         if (prev) el.value = prev;
       });
-      renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
+      const thSel = document.getElementById('thekaEmpSelect');
+      if (thSel) {
+        if (thSel.options.length > 0 && thSel.options[0].value === '') thSel.options[0].textContent = state.settings.lang === 'hi' ? '-- कर्मचारी चुनें --' : '-- Select Employee --';
+        thSel.value = selectedThekaEmpIds.length === 1 ? selectedThekaEmpIds[0] : '';
+      }
+      renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, syncThekaEmpSelectionUI);
       renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
 
       const activeRaw = (state.rawMaterials || []).filter(r => r.status !== 'Inactive');
@@ -5436,8 +5450,8 @@
         document.getElementById('thekaQty').value = qty;
         document.getElementById('thekaRemarks').value = rem;
         selectedThekaEmpIds = [...selectedVpEmpIds];
-        renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
-        updateThekaCalcBanner();
+        renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, syncThekaEmpSelectionUI);
+        syncThekaEmpSelectionUI();
       } else {
         switchView('testing');
         document.getElementById('testDate').value = dt;
@@ -6071,22 +6085,43 @@
     let selectedVpEmpIds = [];
 
     function renderEmployeeChipPicker(containerId, selectedArr, onChangeCb) {
-      const el = document.getElementById(containerId);
-      if (!el) return;
-      el.innerHTML = (state.employees || []).map(emp => {
-        const isSel = selectedArr.includes(emp.id);
-        return `<button type="button" class="emp-chip ${isSel ? 'selected' : ''}" data-emp-id="${esc(emp.id)}">${isSel ? '✓ ' : ''}${esc(emp.name)}</button>`;
-      }).join('');
-      el.querySelectorAll('.emp-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const eid = btn.getAttribute('data-emp-id');
-          const idx = selectedArr.indexOf(eid);
-          if (idx >= 0) selectedArr.splice(idx, 1);
-          else selectedArr.push(eid);
-          renderEmployeeChipPicker(containerId, selectedArr, onChangeCb);
-          if (onChangeCb) onChangeCb();
-        });
-      });
+      if (containerId === 'vpEmpChips') {
+        const pills = document.getElementById('vpSelectedPills');
+        if (pills) {
+          pills.innerHTML = selectedArr.length > 1 ? selectedArr.map(eid =>
+            `<span class="badge badge-purple" style="display:inline-flex;align-items:center;gap:4px;">${esc(empName(eid))} <button type="button" data-rm-vp-emp="${esc(eid)}" style="border:none;background:none;cursor:pointer;font-weight:800;color:inherit;padding:0 2px;">×</button></span>`
+          ).join('') : '';
+          pills.querySelectorAll('[data-rm-vp-emp]').forEach(b => b.addEventListener('click', () => {
+            const rid = b.getAttribute('data-rm-vp-emp');
+            const idx = selectedArr.indexOf(rid);
+            if (idx >= 0) selectedArr.splice(idx, 1);
+            renderEmployeeChipPicker(containerId, selectedArr, onChangeCb);
+            if (onChangeCb) onChangeCb();
+          }));
+        }
+      }
+    }
+
+    function syncThekaEmpSelectionUI() {
+      const sel = document.getElementById('thekaEmpSelect');
+      if (sel) sel.value = selectedThekaEmpIds.length >= 1 ? selectedThekaEmpIds[selectedThekaEmpIds.length - 1] : '';
+      const pills = document.getElementById('thekaSelectedPills');
+      if (pills) {
+        if (selectedThekaEmpIds.length > 1) {
+          pills.innerHTML = selectedThekaEmpIds.map(eid =>
+            `<span class="badge badge-purple" style="display:inline-flex;align-items:center;gap:4px;">${esc(empName(eid))} <button type="button" data-rm-th-emp="${esc(eid)}" style="border:none;background:none;cursor:pointer;font-weight:800;color:inherit;padding:0 2px;">×</button></span>`
+          ).join('');
+          pills.querySelectorAll('[data-rm-th-emp]').forEach(b => b.addEventListener('click', () => {
+            const rid = b.getAttribute('data-rm-th-emp');
+            selectedThekaEmpIds = selectedThekaEmpIds.filter(id => id !== rid);
+            renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, syncThekaEmpSelectionUI);
+            syncThekaEmpSelectionUI();
+          }));
+        } else {
+          pills.innerHTML = '';
+        }
+      }
+      updateThekaCalcBanner();
     }
 
     function updateThekaCalcBanner() {
@@ -6134,6 +6169,26 @@
 
     document.getElementById('thekaVoiceBtn').addEventListener('click', () => switchView('voice'));
 
+    let thekaGroupMode = false;
+    document.getElementById('thekaEmpSelect').addEventListener('change', (e) => {
+      const eid = e.target.value;
+      if (!eid) {
+        if (!thekaGroupMode) selectedThekaEmpIds = [];
+      } else if (thekaGroupMode) {
+        if (!selectedThekaEmpIds.includes(eid)) selectedThekaEmpIds.push(eid);
+      } else {
+        selectedThekaEmpIds = [eid];
+      }
+      syncThekaEmpSelectionUI();
+    });
+
+    document.getElementById('thekaGroupToggleBtn').addEventListener('click', () => {
+      thekaGroupMode = !thekaGroupMode;
+      const btn = document.getElementById('thekaGroupToggleBtn');
+      btn.classList.toggle('btn-primary', thekaGroupMode);
+      btn.textContent = thekaGroupMode ? '👥 ग्रुप मोड चालू (और चुनें)' : '👥 ग्रुप (2+)';
+    });
+
     document.getElementById('quickAddEmpBtn').addEventListener('click', async () => {
       const inp = document.getElementById('quickAddEmpName');
       const name = inp.value.trim();
@@ -6171,8 +6226,10 @@
       const w = workObj(document.getElementById('thekaWork').value);
       if (w) document.getElementById('thekaRate').value = w.rate;
       selectedThekaEmpIds = [];
-      renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
-      updateThekaCalcBanner();
+      const thSel = document.getElementById('thekaEmpSelect');
+      if (thSel) thSel.value = '';
+      renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, syncThekaEmpSelectionUI);
+      syncThekaEmpSelectionUI();
     }
     document.getElementById('thekaResetBtn').addEventListener('click', resetThekaForm);
 
@@ -6338,8 +6395,8 @@
         document.getElementById('thekaMotor').value = rec.motorId || '';
         document.getElementById('thekaRemarks').value = rec.remarks || '';
         selectedThekaEmpIds = [...(rec.employeeIds || [])];
-        renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
-        updateThekaCalcBanner();
+        renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, syncThekaEmpSelectionUI);
+        syncThekaEmpSelectionUI();
         document.getElementById('thekaEditBadge').style.display = 'inline-flex';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }));
@@ -6542,7 +6599,7 @@
       `;
     }
 
-    ['wrkRepFrom', 'wrkRepTo', 'wrkRepSelect', 'wrkRepEmpSelect'].forEach(id => {
+    ['wrkRepFrom', 'wrkRepTo', 'wrkRepSelect', 'wrkRepEmpSelect', 'thekaEmpSelect'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener('change', renderWorkWiseReport);
     });
