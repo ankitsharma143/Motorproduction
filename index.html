@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.9 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v4.0 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -4402,8 +4402,7 @@
       }
       renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
       renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
-      const vpEmpSel = document.getElementById('vpThekaEmpSelect');
-      if (vpEmpSel && selectedVpEmpIds.length > 0) vpEmpSel.value = selectedVpEmpIds[0];
+
       const activeRaw = (state.rawMaterials || []).filter(r => r.status !== 'Inactive');
       const rawOpts = activeRaw.map(r => `<option value="${esc(r.id)}">${esc(rawLabel(r.id))} [${esc(r.unit)}]</option>`).join('');
       const empOpts = (state.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.code || '')})</option>`).join('');
@@ -5166,8 +5165,19 @@
       if (p.storeItemId) document.getElementById('vpStoreItem').value = p.storeItemId;
       if (p.employeeIds && p.employeeIds[0]) document.getElementById('vpStoreEmp').value = p.employeeIds[0];
       document.getElementById('vpRate').value = p.rate != null ? p.rate : '';
+      ['vpThekaEmpSelect', 'vpWork', 'vpMotor', 'vpStoreItem', 'vpStoreEmp'].forEach(sid => {
+        const sel = document.getElementById(sid);
+        if (!sel) return;
+        const fInp = sel.previousElementSibling;
+        if (fInp && fInp.classList && fInp.classList.contains('select-filter-input')) {
+          fInp.value = '';
+          Array.from(sel.options || []).forEach(o => { o.hidden = false; });
+        }
+      });
       selectedVpEmpIds = [...(p.employeeIds || [])];
       renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
+      const vpEmpSel = document.getElementById('vpThekaEmpSelect');
+      if (vpEmpSel && selectedVpEmpIds.length > 0) vpEmpSel.value = selectedVpEmpIds[0];
       updateVpThekaBanner();
 
       document.querySelectorAll('#vpRejGrid .rej-qty-input').forEach(inp => {
@@ -6005,6 +6015,10 @@
     }
 
     function updateVpThekaBanner() {
+      const vpEmpSel = document.getElementById('vpThekaEmpSelect');
+      if (vpEmpSel && selectedVpEmpIds.length > 0 && vpEmpSel.value !== selectedVpEmpIds[0]) {
+        vpEmpSel.value = selectedVpEmpIds[0];
+      }
       const qty = parseFloat(document.getElementById('vpQty').value) || 0;
       const rate = parseFloat(document.getElementById('vpRate').value) || 0;
       const total = qty * rate;
@@ -9027,7 +9041,7 @@
     });
 
 
-    // v3.9 Live: Sync vpThekaEmpSelect <-> selectedVpEmpIds & Quick Add Work in Voice Preview
+    // v4.0 Live: Sync vpThekaEmpSelect <-> selectedVpEmpIds & Quick Add Work in Voice Preview
     attachSelectSearch('vpThekaEmpSelect', '🔍 कर्मचारी खोजें...');
     document.getElementById('vpThekaEmpSelect').addEventListener('change', (e) => {
       const eid = e.target.value;
