@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v3.8 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v3.9 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -1620,13 +1620,29 @@
                   <label data-i18n="colMotor">मोटर आइटम</label>
                   <select id="vpMotor"></select>
                 </div>
+                <div class="form-group" id="vpThekaEmpWrap" style="display:none;">
+                  <label>👤 कर्मचारी नाम (Employee) *</label>
+                  <select id="vpThekaEmpSelect"></select>
+                </div>
                 <div class="form-group" id="vpWorkWrap" style="display:none;">
-                  <label data-i18n="workItemLabel">ठेका काम (Work Master)</label>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <label data-i18n="workItemLabel" style="margin:0;">ठेका काम (Work Master)</label>
+                    <button type="button" class="btn btn-sm" id="vpQuickAddWorkBtn" style="padding:2px 8px;font-size:11px;">+ नया काम जोड़ें</button>
+                  </div>
                   <select id="vpWork"></select>
+                  <div id="vpQuickAddWorkBox" style="display:none;margin-top:6px;padding:8px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;gap:6px;flex-wrap:wrap;">
+                    <input type="text" id="vpQaWorkName" placeholder="नए काम का नाम (जैसे: Rotor Cut)" style="flex:2;min-width:130px;padding:6px 8px;font-size:12.5px;" />
+                    <input type="number" id="vpQaWorkRate" placeholder="रेट ₹" min="0" step="0.1" style="flex:1;min-width:70px;padding:6px 8px;font-size:12.5px;" />
+                    <button type="button" class="btn btn-primary btn-sm" id="vpQaWorkSaveBtn">सेव</button>
+                  </div>
                 </div>
                 <div class="form-group" id="vpRateWrap" style="display:none;">
                   <label data-i18n="ratePerPieceLabel">रेट प्रति पीस (₹)</label>
-                  <input type="number" id="vpRate" min="0" step="0.5" />
+                  <input type="number" id="vpRate" min="0" step="0.1" />
+                  <label style="display:flex;align-items:center;gap:6px;margin-top:5px;font-size:11.5px;font-weight:600;cursor:pointer;">
+                    <input type="checkbox" id="vpSaveRateMasterChk" checked style="width:auto;min-height:auto;" />
+                    <span>यदि नया/बदला रेट हो तो Work Master में भी सेव करें</span>
+                  </label>
                 </div>
                 <div class="form-group" id="vpStoreItemWrap" style="display:none;">
                   <label data-i18n="rawMatItemLabel">रॉ मटेरियल आइटम</label>
@@ -4386,6 +4402,8 @@
       }
       renderEmployeeChipPicker('thekaEmpChips', selectedThekaEmpIds, updateThekaCalcBanner);
       renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
+      const vpEmpSel = document.getElementById('vpThekaEmpSelect');
+      if (vpEmpSel && selectedVpEmpIds.length > 0) vpEmpSel.value = selectedVpEmpIds[0];
       const activeRaw = (state.rawMaterials || []).filter(r => r.status !== 'Inactive');
       const rawOpts = activeRaw.map(r => `<option value="${esc(r.id)}">${esc(rawLabel(r.id))} [${esc(r.unit)}]</option>`).join('');
       const empOpts = (state.employees || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)} (${esc(e.code || '')})</option>`).join('');
@@ -4396,7 +4414,7 @@
         el.innerHTML = rawOpts;
         if (prev && activeRaw.some(r => r.id === prev)) el.value = prev;
       });
-      ['storeEmp', 'vpStoreEmp'].forEach(id => {
+      ['storeEmp', 'vpStoreEmp', 'vpThekaEmpSelect'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
         const prev = el.value;
@@ -4870,7 +4888,7 @@
           .replace(/एसएफ/g, 'sf').replace(/एमएन/g, 'mn').replace(/ए\s*वन/g, 'a one')
           .replace(/किंग/g, 'king').replace(/एसकेएन/g, 'skn').replace(/तूफान/g, 'toofan')
           .replace(/सांची/g, 'sanchi').replace(/पीसीएस/g, 'pcs').replace(/बबली/g, 'babli')
-          .replace(/लवली/g, 'lovely')
+          .replace(/लवली/g, 'lovely').replace(/कट/g, 'cut').replace(/रोटर/g, 'rotor').replace(/फ्लेप/g, 'flep').replace(/बेयरिंग/g, 'bearing').replace(/वाइंडिंग/g, 'winding').replace(/पैकिंग/g, 'packing').replace(/पेटी/g, 'peti').replace(/बॉडी/g, 'body').replace(/मैग्नेट/g, 'magnet').replace(/बैलेंसिंग/g, 'balancing').replace(/थिम्बल/g, 'thimble')
       )
         .replace(/[:",\/\-]/g, ' ')
         .replace(/(\d+)\s*(?:v|volt)\b/g, '$1')
@@ -4934,7 +4952,7 @@
       for (const emp of (state.employees || [])) {
         const full = (emp.name || '').toLowerCase().trim();
         const fullPh = normalizeVoiceTokens(full);
-        if ((full && norm.includes(full)) || (fullPh && fullPh.length >= 3 && normClean.includes(fullPh))) {
+        if ((full && new RegExp('\\b' + full.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(norm)) || (fullPh && fullPh.length >= 3 && new RegExp('\\b' + fullPh.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(normClean))) {
           if (!matchedEmpIds.includes(emp.id)) {
             matchedEmpIds.push(emp.id);
             matchedFirstNames.add(fullPh.split(/\s+/)[0]);
@@ -5113,6 +5131,7 @@
       if (document.getElementById('vpReplPartyWrap')) document.getElementById('vpReplPartyWrap').style.display = (tp === 'replacement') ? '' : 'none';
       document.getElementById('vpMotorWrap').style.display = (isTheka || isStore) ? 'none' : '';
       document.getElementById('vpWorkWrap').style.display = isTheka ? '' : 'none';
+      if (document.getElementById('vpThekaEmpWrap')) document.getElementById('vpThekaEmpWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpRateWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpStoreItemWrap').style.display = isStore ? '' : 'none';
       document.getElementById('vpStoreEmpWrap').style.display = isStore ? '' : 'none';
@@ -5219,6 +5238,15 @@
         else if (tp === 'theka') {
           const wName = workLabel(document.getElementById('vpWork').value);
           const rt = parseFloat(document.getElementById('vpRate').value) || 0;
+        const saveRtChk = document.getElementById('vpSaveRateMasterChk');
+        if (saveRtChk && saveRtChk.checked && wId) {
+          const wObj = (state.works || []).find(w => w.id === wId);
+          if (wObj && Number(wObj.rate || 0) !== rt) {
+            wObj.rate = rt;
+            wObj.updatedAt = ts;
+            addAudit('UPDATE', 'Work Master', wObj.id, `Updated rate of ${wObj.name} to Rs ${rt}/pc from Voice Entry`);
+          }
+        }
           const emps = selectedVpEmpIds.map(empName).join(' और ');
           sentence = `तारीख ${dt} को ${emps} ने ${wName} के ${qty} पीस किए, रेट ${rt} रुपये, कुल राशि ${Math.round(qty * rt)} रुपये। क्या आप इसे सेव करना चाहते हैं?`;
         } else if (tp === 'store') {
@@ -8996,6 +9024,43 @@
       });
       downloadBlob(new Blob([bytes], { type: 'application/pdf' }), `MAHA_PARTY_FAULT_${TODAY_STR}.pdf`);
       showToast('✅ PDF डाउनलोड हो गई!', 'success');
+    });
+
+
+    // v3.9 Live: Sync vpThekaEmpSelect <-> selectedVpEmpIds & Quick Add Work in Voice Preview
+    attachSelectSearch('vpThekaEmpSelect', '🔍 कर्मचारी खोजें...');
+    document.getElementById('vpThekaEmpSelect').addEventListener('change', (e) => {
+      const eid = e.target.value;
+      if (eid && !selectedVpEmpIds.includes(eid)) {
+        if (selectedVpEmpIds.length <= 1) selectedVpEmpIds = [eid];
+        else selectedVpEmpIds.push(eid);
+        renderEmployeeChipPicker('vpEmpChips', selectedVpEmpIds, updateVpThekaBanner);
+        updateVpThekaBanner();
+      }
+    });
+    document.getElementById('vpQuickAddWorkBtn').addEventListener('click', () => {
+      const box = document.getElementById('vpQuickAddWorkBox');
+      if (box) box.style.display = box.style.display === 'none' ? 'flex' : 'none';
+    });
+    document.getElementById('vpQaWorkSaveBtn').addEventListener('click', async () => {
+      const nm = (document.getElementById('vpQaWorkName').value || '').trim();
+      if (!nm) { showToast('कृपया काम का नाम लिखें।', 'warn'); return; }
+      const rt = parseFloat(document.getElementById('vpQaWorkRate').value) || 0;
+      const tsNow = nowISO();
+      const code = 'WRK-' + String((state.works || []).length + 1).padStart(3, '0');
+      const rec = { id: genId('WRK'), name: nm, nameHi: nm, code, rate: rt, status: 'Active', description: 'Added from Voice Entry', createdAt: tsNow, updatedAt: tsNow };
+      state.works.push(rec);
+      addAudit('CREATE', 'Work Master', rec.id, `Quick added work ${rec.name} (Rs ${rt}/pc)`);
+      await saveState();
+      renderAllDropdowns();
+      renderMasters();
+      document.getElementById('vpWork').value = rec.id;
+      document.getElementById('vpRate').value = rt;
+      updateVpThekaBanner();
+      document.getElementById('vpQaWorkName').value = '';
+      document.getElementById('vpQaWorkRate').value = '';
+      document.getElementById('vpQuickAddWorkBox').style.display = 'none';
+      showToast(`✅ नया काम "${rec.name}" (₹${rt}/pc) Work Master में जुड़ गया!`, 'success');
     });
 
     async function initApp() {
