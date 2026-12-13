@@ -1394,7 +1394,7 @@
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
             <button class="btn btn-share btn-sm" id="dashShareAppBtn">📤 <span data-i18n="shareAppLinkBtn">ऐप व रिपोर्ट शेयर करें (WhatsApp)</span></button>
             <button class="btn btn-install btn-sm" id="dashInstallAppBtn">📲 <span data-i18n="installAppFullBtn">फ़ोन में ऐप इंस्टॉल करें</span></button>
-            <span class="badge badge-gray" style="margin-left:auto;">v4.0 Live</span>
+            <span class="badge badge-gray" style="margin-left:auto;">v4.1 Live</span>
           </div>
 
           <div class="quick-cmd-bar">
@@ -1621,7 +1621,10 @@
                   <select id="vpMotor"></select>
                 </div>
                 <div class="form-group" id="vpThekaEmpWrap" style="display:none;">
-                  <label>👤 कर्मचारी नाम (Employee) *</label>
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <label style="margin:0;">👤 कर्मचारी नाम (Employee) *</label>
+                    <button type="button" class="btn btn-sm" id="vpToggleGroupEmpBtn" style="padding:2px 8px;font-size:11px;">👥 ग्रुप (1+)</button>
+                  </div>
                   <select id="vpThekaEmpSelect"></select>
                 </div>
                 <div class="form-group" id="vpWorkWrap" style="display:none;">
@@ -1711,9 +1714,18 @@
                   <input type="text" id="vpRemarks" />
                 </div>
               </div>
+              <div id="vpExtraWorksWrap" style="display:none;margin-top:10px;padding:10px;background:var(--surface-2);border:1px solid var(--border);border-radius:10px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
+                  <strong style="font-size:12.5px;">➕ इसी कर्मचारी के अन्य काम (अधिकतम 5 काम)</strong>
+                  <button type="button" class="btn btn-sm btn-primary" id="vpAddExtraWorkBtn" style="padding:3px 10px;font-size:11.5px;">+ एक और काम जोड़ें</button>
+                </div>
+                <div id="vpExtraWorksList"></div>
+              </div>
               <div id="vpThekaEmpSection" style="display:none;margin-top:12px;">
+                <div id="vpGroupChipsWrap" style="display:none;">
                 <label data-i18n="selectEmployeesLabel">कर्मचारी चुनें (एक या एक से अधिक — Group Work)</label>
                 <div class="emp-chip-grid" id="vpEmpChips"></div>
+                </div>
                 <div class="amount-banner" id="vpThekaCalcBanner">Total: ₹0 | Per Employee: ₹0</div>
               </div>
               <div id="vpRejSection" style="display:none;margin-top:12px;">
@@ -5111,8 +5123,49 @@
         const dm = qtyStr.match(/(\d+(?:\.\d+)?)\s*(किलो|kg|ग्राम|gram|पीस|pcs|piece|लीटर|liter|मीटर|meter|रोल|roll|बॉक्स|box|सेट|set)?/i);
         if (dm) qty = parseFloat(dm[1]);
       }
+      // Multi-work split for same employee (up to 5 works in one sentence)
+      let workItems = [];
+      if (type === 'theka') {
+        const cleanDateTxt = norm.replace(/\d{1,2}\s*(जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)/gi, ' ');
+        const segs = cleanDateTxt.split(/\s*(?:,|\+|\band\b|\bplus\b|और|तथा)\s*/i).map(s => s.trim()).filter(Boolean);
+        if (segs.length >= 2) {
+          for (const seg of segs) {
+            if (workItems.length >= 5) break;
+            const segNorm = normalizeVoiceTokens(seg);
+            const segWords = segNorm.split(/\s+/).filter(w => w.length >= 2 && !stopToks.has(w));
+            let bestW = null, bestSc = 0;
+            for (const w of (state.works || [])) {
+              const wTok = normalizeVoiceTokens(w.name);
+              let sc = 0;
+              if (wTok && segNorm.includes(wTok)) sc += 60;
+              const parts = String(w.name || '').split(':').map(p => normalizeVoiceTokens(p)).filter(Boolean);
+              const subTok = parts.length > 1 ? parts[parts.length - 1] : '';
+              if (subTok && subTok.length >= 3 && segNorm.includes(subTok)) sc += 45;
+              const dm = wTok.match(/\b(\d+\s+\d+)\b/);
+              if (dm && segNorm.includes(dm[1])) sc += 35;
+              if (/motor|मोटर/.test(seg) && wTok.includes('motor')) sc += 25;
+              const wWords = wTok.split(/\s+/).filter(x => x.length >= 3 && !stopToks.has(x));
+              for (const ww of wWords) {
+                if (segWords.some(sw => sw === ww || (sw.length >= 4 && ww.startsWith(sw)) || (ww.length >= 4 && sw.startsWith(ww)))) sc += 15;
+              }
+              if (sc > bestSc) { bestSc = sc; bestW = w; }
+            }
+            const segQtyStr = seg
+              .replace(/(motor|मोटर)\s*\d+(\s*(inch|इंच|")?\s*\d+\s*(v|volt|वोल्ट|w|watt|वाट)?)?/gi, 'motor')
+              .replace(/\b(6|8|9|12)\s*(12|24)\s*(v|volt|वोल्ट)?\b/gi, ' ');
+            const segNums = segQtyStr.match(/\b\d+(\.\d+)?\b/g) || [];
+            const segQty = segNums.length ? parseInt(segNums[segNums.length - 1], 10) : 0;
+            if (bestW && bestSc >= 15 && segQty > 0) {
+              workItems.push({ workId: bestW.id, qty: segQty, rate: bestW.rate });
+            }
+          }
+        }
+        if (workItems.length === 0 && matchedWork) {
+          workItems.push({ workId: matchedWork.id, qty, rate: matchedWork.rate });
+        }
+      }
       if (typeof voiceModeLock !== 'undefined' && voiceModeLock && voiceModeLock !== 'auto') type = voiceModeLock;
-      return { type, date: parsedDate, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, replacedFor: (type === 'replacement' ? ((text.match(/(?:आज|कल|yesterday|today)?\s*([^\d\n]{2,35}?)\s+(?:से|की\s+तरफ\s+से|from)(?:\s|$)/i) || [])[1] || '').trim() : ''),
+      return { type, date: parsedDate, workItems, motorId, workId, rate, employeeIds: empIds, storeItemId, shift, qty, passQty, failQty, rejections, replacedFor: (type === 'replacement' ? ((text.match(/(?:आज|कल|yesterday|today)?\s*([^\d\n]{2,35}?)\s+(?:से|की\s+तरफ\s+से|from)(?:\s|$)/i) || [])[1] || '').trim() : ''),
         newEmpName: parsedNewEmpName, newEmpCode: parsedNewEmpCode, newItemName: parsedNewItemName, newItemCode: parsedNewItemCode, newItemUnit: parsedNewItemUnit, remarks: `Voice: ${rawText}` };
     }
 
@@ -5131,6 +5184,7 @@
       document.getElementById('vpMotorWrap').style.display = (isTheka || isStore) ? 'none' : '';
       document.getElementById('vpWorkWrap').style.display = isTheka ? '' : 'none';
       if (document.getElementById('vpThekaEmpWrap')) document.getElementById('vpThekaEmpWrap').style.display = isTheka ? '' : 'none';
+      if (document.getElementById('vpExtraWorksWrap')) document.getElementById('vpExtraWorksWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpRateWrap').style.display = isTheka ? '' : 'none';
       document.getElementById('vpStoreItemWrap').style.display = isStore ? '' : 'none';
       document.getElementById('vpStoreEmpWrap').style.display = isStore ? '' : 'none';
@@ -5161,7 +5215,15 @@
       if (document.getElementById('vpNewItemName')) document.getElementById('vpNewItemName').value = p.newItemName || '';
       if (document.getElementById('vpNewItemCode')) document.getElementById('vpNewItemCode').value = p.newItemCode || '';
       if (document.getElementById('vpNewItemUnit')) document.getElementById('vpNewItemUnit').value = p.newItemUnit || 'Pcs';
-      if (p.workId) document.getElementById('vpWork').value = p.workId;
+      const wItems = Array.isArray(p.workItems) && p.workItems.length ? p.workItems : [];
+      if (wItems.length > 0) {
+        document.getElementById('vpWork').value = wItems[0].workId;
+        document.getElementById('vpQty').value = wItems[0].qty || p.qty || '';
+        document.getElementById('vpRate').value = wItems[0].rate != null ? wItems[0].rate : '';
+      } else if (p.workId) {
+        document.getElementById('vpWork').value = p.workId;
+      }
+      if (typeof renderVpExtraWorks === 'function') renderVpExtraWorks(wItems.slice(1));
       if (p.storeItemId) document.getElementById('vpStoreItem').value = p.storeItemId;
       if (p.employeeIds && p.employeeIds[0]) document.getElementById('vpStoreEmp').value = p.employeeIds[0];
       document.getElementById('vpRate').value = p.rate != null ? p.rate : '';
@@ -5453,14 +5515,29 @@
           return;
         }
         const ts = nowISO();
-        const rec = {
-          id: genId('THK'), date: dt, workId: wId, motorId: '',
-          employeeIds: [...selectedVpEmpIds], qty, rate, totalAmount: Number((qty * rate).toFixed(2)),
-          isGroup: selectedVpEmpIds.length > 1, remarks: rem, createdAt: ts, updatedAt: ts
-        };
-        state.thekaEntries.unshift(rec);
-        addAudit('CREATE', 'Theka (Voice)', rec.id, `${workShort(wId)} ${qty} pcs × ₹${rate} = ₹${rec.totalAmount} (${selectedVpEmpIds.map(empName).join(', ')})`);
+        const extraRows = (typeof getVpExtraWorkRows === 'function') ? getVpExtraWorkRows() : [];
+        const allWorksToSave = [{ workId: wId, qty, rate: rt }, ...extraRows].slice(0, 5);
+        for (const wi of allWorksToSave) {
+          if (!wi.workId || wi.qty <= 0) continue;
+          const wObj = (state.works || []).find(w => w.id === wi.workId);
+          if (saveRtChk && saveRtChk.checked && wObj && Number(wObj.rate || 0) !== wi.rate) {
+            wObj.rate = wi.rate;
+            wObj.updatedAt = ts;
+          }
+          const rec = {
+            id: genId('THK'), date: dt, workId: wi.workId, motorId: '',
+            employeeIds: [...selectedVpEmpIds], qty: wi.qty, rate: wi.rate, totalAmount: Number((wi.qty * wi.rate).toFixed(2)),
+            isGroup: selectedVpEmpIds.length > 1, remarks: rem, createdAt: ts, updatedAt: ts
+          };
+          state.thekaEntries.unshift(rec);
+          addAudit('CREATE', 'Theka (Voice)', rec.id, `${workShort(wi.workId)} ${wi.qty} pcs × ₹${wi.rate} = ₹${rec.totalAmount} (${selectedVpEmpIds.map(empName).join(', ')})`);
+        }
         await saveState();
+        if (typeof renderVpExtraWorks === 'function') renderVpExtraWorks([]);
+        setTimeout(() => {
+          const mb = document.getElementById('bigMicBtn');
+          if (mb) { mb.scrollIntoView({ behavior: 'smooth', block: 'center' }); mb.focus(); }
+        }, 120);
         document.getElementById('voicePreviewCard').style.display = 'none';
         document.getElementById('voiceTranscriptInput').value = '';
         showToast(state.settings.lang === 'hi' ? 'ठेका वॉइस एंट्री सहेजी गई!' : 'Theka voice entry saved!', 'success');
@@ -9041,7 +9118,7 @@
     });
 
 
-    // v4.0 Live: Sync vpThekaEmpSelect <-> selectedVpEmpIds & Quick Add Work in Voice Preview
+    // v4.1 Live: Sync vpThekaEmpSelect <-> selectedVpEmpIds & Quick Add Work in Voice Preview
     attachSelectSearch('vpThekaEmpSelect', '🔍 कर्मचारी खोजें...');
     document.getElementById('vpThekaEmpSelect').addEventListener('change', (e) => {
       const eid = e.target.value;
@@ -9075,6 +9152,66 @@
       document.getElementById('vpQaWorkRate').value = '';
       document.getElementById('vpQuickAddWorkBox').style.display = 'none';
       showToast(`✅ नया काम "${rec.name}" (₹${rt}/pc) Work Master में जुड़ गया!`, 'success');
+    });
+
+
+    // ==================== v4.1 LIVE: MULTI-WORK (UP TO 5) + CLEAN HIDE CHIPS + MIC RETURN ====================
+    function renderVpExtraWorks(items = []) {
+      const list = document.getElementById('vpExtraWorksList');
+      if (!list) return;
+      list.innerHTML = '';
+      items.slice(0, 4).forEach(it => addVpExtraWorkRow(it));
+    }
+
+    function addVpExtraWorkRow(item = {}) {
+      const list = document.getElementById('vpExtraWorksList');
+      if (!list) return;
+      if (list.children.length >= 4) {
+        showToast('एक बार में अधिकतम 5 काम (1 मुख्य + 4 अतिरिक्त) ही जोड़ सकते हैं।', 'warn');
+        return;
+      }
+      const row = document.createElement('div');
+      row.className = 'vp-extra-work-row';
+      row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px;padding:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;';
+      const workOpts = (state.works || []).filter(w => w.status !== 'Inactive').map(w => `<option value="${esc(w.id)}">${esc(workLabel(w.id))} (₹${w.rate})</option>`).join('');
+      row.innerHTML = `
+        <select class="vp-ex-work" style="flex:2;min-width:160px;padding:6px 8px;font-size:12.5px;">${workOpts}</select>
+        <input type="number" class="vp-ex-qty" min="1" placeholder="पीस" value="${item.qty || ''}" style="flex:1;min-width:70px;padding:6px 8px;font-size:12.5px;" />
+        <input type="number" class="vp-ex-rate" min="0" step="0.1" placeholder="रेट ₹" value="${item.rate != null ? item.rate : ''}" style="flex:1;min-width:70px;padding:6px 8px;font-size:12.5px;" />
+        <button type="button" class="btn btn-sm btn-danger vp-ex-del" style="padding:4px 8px;">✕</button>
+      `;
+      const sel = row.querySelector('.vp-ex-work');
+      const rtInp = row.querySelector('.vp-ex-rate');
+      if (item.workId) sel.value = item.workId;
+      if ((item.rate == null || item.rate === '') && sel.value) {
+        const wObj = workObj(sel.value);
+        if (wObj) rtInp.value = wObj.rate;
+      }
+      sel.addEventListener('change', () => {
+        const wObj = workObj(sel.value);
+        if (wObj) rtInp.value = wObj.rate;
+        updateVpThekaBanner();
+      });
+      row.querySelector('.vp-ex-qty').addEventListener('input', updateVpThekaBanner);
+      rtInp.addEventListener('input', updateVpThekaBanner);
+      row.querySelector('.vp-ex-del').addEventListener('click', () => { row.remove(); updateVpThekaBanner(); });
+      list.appendChild(row);
+    }
+
+    function getVpExtraWorkRows() {
+      const list = document.getElementById('vpExtraWorksList');
+      if (!list) return [];
+      return Array.from(list.querySelectorAll('.vp-extra-work-row')).map(r => ({
+        workId: r.querySelector('.vp-ex-work').value,
+        qty: parseInt(r.querySelector('.vp-ex-qty').value, 10) || 0,
+        rate: parseFloat(r.querySelector('.vp-ex-rate').value) || 0
+      }));
+    }
+
+    document.getElementById('vpAddExtraWorkBtn').addEventListener('click', () => addVpExtraWorkRow({}));
+    document.getElementById('vpToggleGroupEmpBtn').addEventListener('click', () => {
+      const gw = document.getElementById('vpGroupChipsWrap');
+      if (gw) gw.style.display = gw.style.display === 'none' ? 'block' : 'none';
     });
 
     async function initApp() {
