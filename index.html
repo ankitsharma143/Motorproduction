@@ -1994,6 +1994,7 @@
             <button class="subtab" data-ptab="plan">2. प्रोडक्शन प्लान (Plan vs Actual)</button>
             <button class="subtab" data-ptab="bom">3. BOM व मटेरियल जांच (MRP)</button>
             <button class="subtab" data-ptab="reports">4. प्रोडक्शन रिपोर्ट्स (Reports)</button>
+            <button class="subtab" data-ptab="costing">5. कॉस्टिंग व मुनाफा (Costing)</button>
           </div>
 
           <!-- Sub-tab 1: Production Entry & Register -->
@@ -2353,6 +2354,25 @@
               </div>
             </div>
           </div>
+
+          <!-- Sub-tab 5: Unit Costing & Margin Analyzer -->
+          <div class="prod-panel" id="ppanel-costing" style="display:none;">
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <div class="card-title">💹 मोटर यूनिट कॉस्टिंग व मार्जिन विश्लेषण (Unit Costing &amp; Margin)</div>
+                <button type="button" class="btn btn-sm btn-primary" onclick="if(window.renderUnitCosting)window.renderUnitCosting()">🔄 री-कैलकुलेट करें</button>
+              </div>
+              <div class="card-body">
+                <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;">BOM मटेरियल लागत + औसत ठेका लेबर + बिक्री मूल्य के आधार पर प्रति मोटर मुनाफा (₹ और %)।</p>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>मोटर आइटम</th><th class="num">BOM मटेरियल (₹)</th><th class="num">ठेका लेबर (₹)</th><th class="num">ओवरहेड (₹)</th><th class="num">कुल लागत (₹)</th><th class="num">औसत बिक्री मूल्य (₹)</th><th class="num">मुनाफा / पीस (₹)</th><th>मार्जिन %</th></tr></thead>
+                    <tbody id="unitCostingBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- 4. REPLACEMENT MOTOR ENTRY -->
@@ -2545,6 +2565,7 @@
             <button class="subtab" data-ttab="empWorkMap">4. कर्मचारी ↔ काम लिस्ट</button>
             <button class="subtab" data-ttab="payments">5. भुगतान व खाता (Ledger)</button>
             <button class="subtab" data-ttab="attendance">6. दैनिक हाज़िरी (Attendance)</button>
+            <button class="subtab" data-ttab="payroll">7. पेरोल व सैलरी स्लिप (Payroll)</button>
           </div>
 
           <!-- Sub-tab 1: Theka Entry -->
@@ -2896,6 +2917,30 @@
               </div>
             </div>
           </div>
+
+          <!-- Sub-tab 7: Auto Payroll & Salary Slip -->
+          <div class="theka-panel" id="tpanel-payroll" style="display:none;">
+            <div class="card">
+              <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                <div class="card-title">💵 मासिक ऑटो पेरोल व सैलरी स्लिप (Monthly Payroll)</div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                  <label for="payMonthInput" style="margin:0;font-size:13px;">माह चुनें:</label>
+                  <input type="month" id="payMonthInput" style="width:auto;min-height:36px;padding:4px 8px;" />
+                  <button type="button" class="btn btn-sm btn-primary" id="calcPayrollBtn">🔄 शीट बनाएं</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="kpi-grid" id="payrollKpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px;"></div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th>कर्मचारी</th><th class="num">हाज़िरी (P + H)</th><th class="num">दैनिक वेतन (₹)</th><th class="num">हाज़िरी वेतन (₹)</th><th class="num">ठेका कमाई (₹)</th><th class="num">एडवांस/भुगतान (₹)</th><th class="num">नेट देय (₹)</th><th>स्लिप / क्रिया</th></tr></thead>
+                    <tbody id="payrollBody"></tbody>
+                    <tfoot id="payrollFoot"></tfoot>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
 
         <!-- 5C. RAW MATERIAL STORE ISSUE & REPORTS -->
@@ -3160,7 +3205,9 @@
                       <th class="num">कुल आवक (Inward)</th>
                       <th class="num">कुल इश्यू (Issued)</th>
                       <th class="num">वर्तमान स्टॉक (Balance)</th>
+                      <th class="num">मिनिमम स्तर (Min)</th>
                       <th>स्थिति (Status)</th>
+                      <th>ऑटो PO</th>
                     </tr>
                   </thead>
                   <tbody id="liveStockTableBody"></tbody>
@@ -4123,6 +4170,7 @@
                     <button type="button" class="btn btn-sm" id="addSalesExtraItemBtn">➕ एक और आइटम जोड़ें (+ Add Item)</button>
                   </div>
                   <div class="erp-calc-banner" id="salesCalcBanner">कर योग्य राशि: ₹0 | GST: ₹0 | कुल बिल: ₹0</div>
+                  <div id="salesCreditWarn" style="display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;margin-bottom:10px;"></div>
                   <button type="submit" class="btn btn-primary">💾 GST बिल सहेजें</button>
                 </form>
               </div>
@@ -4178,6 +4226,7 @@
                     <div class="form-group"><label for="custPhone">फ़ोन नंबर</label><input type="text" id="custPhone" placeholder="98XXXXXXXX" /></div>
                     <div class="form-group"><label for="custGstin">GSTIN (वैकल्पिक)</label><input type="text" id="custGstin" placeholder="09ABCDE1234F1Z5" /></div>
                     <div class="form-group"><label for="custOpening">ओपनिंग बकाया (₹)</label><input type="number" id="custOpening" step="0.01" value="0" /></div>
+                    <div class="form-group"><label for="custCreditLimit">क्रेडिट सीमा (Credit Limit ₹)</label><input type="number" id="custCreditLimit" step="100" value="100000" /></div>
                     <div class="form-group"><label for="custAddr">पता / शहर</label><input type="text" id="custAddr" placeholder="शहर, राज्य" /></div>
                   </div>
                   <button type="submit" class="btn btn-primary">💾 ग्राहक सहेजें</button>
@@ -4191,6 +4240,22 @@
                   <thead><tr><th>ID</th><th>नाम</th><th>फ़ोन</th><th>GSTIN</th><th>पता</th><th>कुल बिल (₹)</th><th>बकाया (₹)</th><th>क्रिया</th></tr></thead>
                   <tbody id="custMasterBody"></tbody>
                 </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">💲 डीलर / ग्राहक-वार मोटर रेट लिस्ट (Custom Price List)</div></div>
+              <div class="card-body">
+                <form id="custPriceForm">
+                  <div class="form-grid">
+                    <div class="form-group"><label for="cpCust">ग्राहक</label><select id="cpCust" required></select></div>
+                    <div class="form-group"><label for="cpMotor">मोटर आइटम</label><select id="cpMotor" required></select></div>
+                    <div class="form-group"><label for="cpRate">विशेष रेट (₹)</label><input type="number" id="cpRate" min="1" step="0.01" required /></div>
+                    <div class="form-group" style="display:flex;align-items:end;"><button type="submit" class="btn btn-primary">💾 रेट सेट करें</button></div>
+                  </div>
+                </form>
+                <div class="table-wrap" style="margin-top:10px;">
+                  <table><thead><tr><th>ग्राहक</th><th>मोटर</th><th>तय रेट (₹)</th><th>क्रिया</th></tr></thead><tbody id="custPriceBody"></tbody></table>
+                </div>
               </div>
             </div>
           </div>
@@ -4317,6 +4382,7 @@
             <button type="button" class="erp-subtab" data-acctab="pl">3. मुनाफा-नुकसान व GST (P&amp;L)</button>
             <button type="button" class="erp-subtab" data-acctab="bank">4. बैंक मास्टर (Bank Master)</button>
             <button type="button" class="erp-subtab" data-acctab="capack">5. CA / GST / ITR पैक</button>
+            <button type="button" class="erp-subtab" data-acctab="cheques">6. चेक / PDC व मिलान (Cheques)</button>
           </div>
 
           <div class="erp-subpanel active" id="apanel-acc-daybook">
@@ -4447,6 +4513,35 @@
                     <tbody id="caSummaryTableBody"></tbody>
                   </table>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="erp-subpanel" id="apanel-acc-cheques">
+            <div class="card">
+              <div class="card-header"><div class="card-title">🏦 नया चेक / PDC व बैंक मिलान एंट्री (Cheque Tracker)</div></div>
+              <div class="card-body">
+                <form id="chequeForm">
+                  <div class="form-grid">
+                    <div class="form-group"><label for="chqDate">चेक तारीख</label><input type="date" id="chqDate" required /></div>
+                    <div class="form-group"><label for="chqNo">चेक नंबर *</label><input type="text" id="chqNo" required placeholder="000452" /></div>
+                    <div class="form-group"><label for="chqType">प्रकार</label><select id="chqType"><option value="Received">प्राप्त चेक (Inward)</option><option value="Issued">दिया गया चेक (Outward)</option></select></div>
+                    <div class="form-group"><label for="chqParty">पार्टी का नाम *</label><input type="text" id="chqParty" required placeholder="ग्राहक / सप्लायर" /></div>
+                    <div class="form-group"><label for="chqBank">बैंक नाम</label><input type="text" id="chqBank" placeholder="SBI / HDFC" /></div>
+                    <div class="form-group"><label for="chqAmt">राशि (₹) *</label><input type="number" id="chqAmt" min="1" step="0.01" required /></div>
+                  </div>
+                  <button type="submit" class="btn btn-primary">💾 चेक दर्ज करें</button>
+                </form>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><div class="card-title">📋 PDC चेक व बैंक रिकॉन्सिलिएशन रजिस्टर</div></div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>चेक नं.</th><th>तारीख</th><th>प्रकार</th><th>पार्टी</th><th>बैंक</th><th>राशि (₹)</th><th>स्थिति</th><th>क्रिया</th></tr></thead>
+                  <tbody id="chequeBody"></tbody>
+                  <tfoot id="chequeFoot"></tfoot>
+                </table>
               </div>
             </div>
           </div>
@@ -10626,10 +10721,10 @@
     // ==================== RENDER DISPATCHER & INIT ====================
     function renderCurrentView() {
       if (currentView === 'dashboard') renderDashboard();
-      else if (currentView === 'production') { renderProductionTable(); renderPlanTable(); renderBomAndMrp(); renderProdReportsView(); }
+      else if (currentView === 'production') { renderProductionTable(); renderPlanTable(); renderBomAndMrp(); renderProdReportsView(); if (window.renderUnitCosting) window.renderUnitCosting(); }
       else if (currentView === 'replacement') renderReplacementView();
       else if (currentView === 'testing') renderTestingTable();
-      else if (currentView === 'theka') { renderThekaTable(); renderEmployeeWiseReport(); renderWorkWiseReport(); renderPayLedger(); renderAttendanceView(); }
+      else if (currentView === 'theka') { renderThekaTable(); renderEmployeeWiseReport(); renderWorkWiseReport(); renderPayLedger(); renderAttendanceView(); if (window.renderPayrollView) window.renderPayrollView(); }
       else if (currentView === 'exports') { renderReportCenterPreview(); }
       else if (currentView === 'store') { renderStoreTable(); renderInwardTable(); renderLiveStockTable(); renderEmpStoreReport(); renderItemStoreReport(); }
       else if (currentView === 'dispatch') { renderDispatchView(); }
@@ -11963,17 +12058,20 @@
         const tb = document.getElementById('liveStockTableBody');
         const kpi = document.getElementById('storeStockKpis');
         if (!tb) return;
+        if (!state.minStockLevels || typeof state.minStockLevels !== 'object') state.minStockLevels = {};
         let lowCnt = 0, outCnt = 0;
         const rows = (state.rawMaterials || []).map(rm => {
           const inw = (state.storeInwards || []).filter(x => x.itemId === rm.id).reduce((s, x) => s + Number(x.qty || 0), 0);
           const iss = (state.storeIssues || []).filter(x => x.itemId === rm.id).reduce((s, x) => s + Number(x.qty || 0), 0);
           const bal = inw - iss;
-          if (bal <= 0) outCnt++; else if (bal < 15) lowCnt++;
-          const st = bal <= 0 ? '<span class="badge badge-red">Out of Stock</span>' : (bal < 15 ? '<span class="badge badge-amber">Low Stock</span>' : '<span class="badge badge-green">In Stock</span>');
-          return `<tr><td><span class="badge badge-gray">${esc(rm.code || rm.id)}</span></td><td><strong>${esc(rm.name)}</strong></td><td>${esc(rm.unit || 'Pcs')}</td><td class="num">${inw.toFixed(1)}</td><td class="num">${iss.toFixed(1)}</td><td class="num" style="font-weight:800;color:${bal <= 0 ? 'var(--danger)' : 'var(--success)'};">${bal.toFixed(1)}</td><td>${st}</td></tr>`;
+          const minLvl = Number(state.minStockLevels[rm.id] != null ? state.minStockLevels[rm.id] : 15);
+          if (bal <= 0) outCnt++; else if (bal <= minLvl) lowCnt++;
+          const st = bal <= 0 ? '<span class="badge badge-red">Out of Stock</span>' : (bal <= minLvl ? '<span class="badge badge-amber">⚠️ Reorder</span>' : '<span class="badge badge-green">In Stock</span>');
+          const poBtn = bal <= minLvl ? `<button type="button" class="btn btn-sm btn-primary" onclick="window.triggerAutoPo('${esc(rm.id)}', ${Math.max(10, Math.ceil(minLvl * 2 - bal))})">🛒 Auto PO</button>` : '<span style="color:#94a3b8;font-size:12px;">OK</span>';
+          return `<tr><td><span class="badge badge-gray">${esc(rm.code || rm.id)}</span></td><td><strong>${esc(rm.name)}</strong></td><td>${esc(rm.unit || 'Pcs')}</td><td class="num">${inw.toFixed(1)}</td><td class="num">${iss.toFixed(1)}</td><td class="num" style="font-weight:800;color:${bal <= 0 ? 'var(--danger)' : (bal <= minLvl ? '#d97706' : 'var(--success)')};">${bal.toFixed(1)}</td><td class="num"><input type="number" min="0" value="${minLvl}" onchange="window.updateMinStock('${esc(rm.id)}', this.value)" style="width:68px;padding:3px 6px;min-height:28px;text-align:right;" /></td><td>${st}</td><td>${poBtn}</td></tr>`;
         });
         tb.innerHTML = rows.join('');
-        if (kpi) kpi.innerHTML = `<div class="kpi-card blue"><div class="kpi-label">कुल आइटम</div><div class="kpi-value">${(state.rawMaterials||[]).length}</div></div><div class="kpi-card orange"><div class="kpi-label">Low Stock</div><div class="kpi-value">${lowCnt}</div></div><div class="kpi-card red"><div class="kpi-label">Out of Stock</div><div class="kpi-value">${outCnt}</div></div>`;
+        if (kpi) kpi.innerHTML = `<div class="kpi-card blue"><div class="kpi-label">कुल आइटम</div><div class="kpi-value">${(state.rawMaterials||[]).length}</div></div><div class="kpi-card orange"><div class="kpi-label">Low / Reorder</div><div class="kpi-value">${lowCnt}</div></div><div class="kpi-card red"><div class="kpi-label">Out of Stock</div><div class="kpi-value">${outCnt}</div></div>`;
       };
 
       window.renderDispatchView = function() {
@@ -12317,6 +12415,7 @@
 
       // SALES RENDER & HANDLERS
       window.renderSalesView = function() {
+        if (window.renderDealerPrices) window.renderDealerPrices();
         populatePartyAndItemDropdowns();
         const invTb = document.getElementById('salesInvBody');
         const invFt = document.getElementById('salesInvFoot');
@@ -12426,6 +12525,7 @@
 
       // ACCOUNTS & P&L RENDER
       window.renderAccountsView = function() {
+        if (window.renderChequesView) window.renderChequesView();
         if (window.renderBankAndCaView) window.renderBankAndCaView();
         const vTb = document.getElementById('voucherBody');
         const vFt = document.getElementById('voucherFoot');
@@ -12650,6 +12750,7 @@
           phone: document.getElementById('custPhone').value.trim(),
           gstin: document.getElementById('custGstin').value.trim(),
           openingBal: Number(document.getElementById('custOpening').value || 0),
+          creditLimit: Number((document.getElementById('custCreditLimit') || {}).value || 100000),
           address: document.getElementById('custAddr').value.trim(),
           createdAt: nowISO()
         };
@@ -13676,6 +13777,23 @@
         "लाइव सिंक + ऑफ़लाइन रेडी": "Live Sync + Offline Ready",
         "⏳ सिंक हो रहा है...": "⏳ Syncing...",
         "GST बिक्री बिल सहेजा गया!": "GST Sales Invoice saved!",
+        "5. कॉस्टिंग व मुनाफा (Costing)": "5. Costing & Margin",
+        "7. पेरोल व सैलरी स्लिप (Payroll)": "7. Payroll & Salary Slip",
+        "6. चेक / PDC व मिलान (Cheques)": "6. Cheques / PDC & Recon",
+        "💹 मोटर यूनिट कॉस्टिंग व मार्जिन विश्लेषण (Unit Costing & Margin)": "💹 Motor Unit Costing & Margin Analyzer",
+        "💵 मासिक ऑटो पेरोल व सैलरी स्लिप (Monthly Payroll)": "💵 Monthly Auto Payroll & Salary Slip",
+        "💲 डीलर / ग्राहक-वार मोटर रेट लिस्ट (Custom Price List)": "💲 Dealer / Customer Price List",
+        "🏦 नया चेक / PDC व बैंक मिलान एंट्री (Cheque Tracker)": "🏦 New Cheque / PDC & Reconciliation Entry",
+        "📋 PDC चेक व बैंक रिकॉन्सिलिएशन रजिस्टर": "📋 PDC Cheque & Bank Reconciliation Register",
+        "मिनिमम स्तर (Min)": "Min Level",
+        "ऑटो PO": "Auto PO",
+        "क्रेडिट सीमा (Credit Limit ₹)": "Credit Limit (₹)",
+        "विशेष रेट (₹)": "Special Rate (₹)",
+        "💾 रेट सेट करें": "💾 Set Rate",
+        "कोई विशेष डीलर रेट सेट नहीं है": "No custom dealer rates set",
+        "कोई चेक एंट्री नहीं है": "No cheque entries recorded",
+        "चेक दर्ज किया गया!": "Cheque recorded!",
+        "डीलर विशेष रेट सहेजा गया!": "Dealer special rate saved!",
         "स्मार्ट फैक्ट्री (QR, TDS, मशीन)": "Smart Factory (QR, TDS, Machine)",
         "1. QR सीरियल व वारंटी": "1. QR Serial & Warranty",
         "2. TDS व ऑटो-बैकअप": "2. TDS & Auto-Backup",
@@ -14276,6 +14394,297 @@
 
       ['tdsDate', 'mlDate'].forEach(id => { const el = document.getElementById(id); if (el) el.value = TODAY_STR; });
       applyRoleAccess();
+    })();
+
+
+    // ==================== ENTERPRISE 5: PAYROLL, COSTING, AUTO PO, DEALER PRICES, CHEQUES ====================
+    (function initEnterprise5Suite() {
+      if (!state.salaryRates || typeof state.salaryRates !== 'object') state.salaryRates = {};
+      if (!state.motorOverheads || typeof state.motorOverheads !== 'object') state.motorOverheads = {};
+      if (!state.minStockLevels || typeof state.minStockLevels !== 'object') state.minStockLevels = {};
+      if (!Array.isArray(state.customerPrices)) state.customerPrices = [];
+      if (!Array.isArray(state.cheques)) state.cheques = [];
+
+      // 1. Auto PO & Min Stock
+      window.updateMinStock = async function(rmId, val) {
+        state.minStockLevels[rmId] = Math.max(0, Number(val || 0));
+        await saveState();
+        renderLiveStockTable();
+      };
+      window.triggerAutoPo = function(rmId, sugQty) {
+        switchView('purchase');
+        const poTab = document.querySelector('#purchSubtabs [data-purchtab="po"]');
+        if (poTab) poTab.click();
+        setTimeout(() => {
+          if (document.getElementById('poItem')) document.getElementById('poItem').value = rmId;
+          if (document.getElementById('poQty')) document.getElementById('poQty').value = sugQty;
+          showToast(`Auto PO तैयार है (${sugQty} qty) — सप्लायर चुनकर जारी करें!`, 'info');
+        }, 60);
+      };
+
+      // 2. Unit Costing & Margin Analyzer
+      window.renderUnitCosting = function() {
+        const tb = document.getElementById('unitCostingBody');
+        if (!tb) return;
+        const rmRates = {};
+        (state.storeInwards || []).forEach(inw => { if (Number(inw.rate || 0) > 0) rmRates[inw.itemId] = Number(inw.rate); });
+        (state.purchaseBills || []).forEach(pb => {
+          (Array.isArray(pb.items) && pb.items.length ? pb.items : [{ itemId: pb.itemId, rate: pb.rate }]).forEach(it => {
+            if (Number(it.rate || 0) > 0) rmRates[it.itemId] = Number(it.rate);
+          });
+        });
+
+        tb.innerHTML = (state.motors || []).map(m => {
+          const bomItems = (state.boms || []).filter(b => b.motorId === m.id);
+          const matCost = bomItems.reduce((s, b) => s + Number(b.qtyPerMotor || 0) * Number(rmRates[b.itemId] || 0), 0);
+          const thekaRows = (state.thekaEntries || []).filter(t => t.motorId === m.id && Number(t.pieces || 0) > 0);
+          const totThAmt = thekaRows.reduce((s, t) => s + Number(t.totalAmount || 0), 0);
+          const totThPcs = thekaRows.reduce((s, t) => s + Number(t.pieces || 0), 0);
+          const laborCost = totThPcs > 0 ? (totThAmt / totThPcs) : 0;
+          const ovh = Number(state.motorOverheads[m.id] || 0);
+          const totCost = matCost + laborCost + ovh;
+
+          const invs = [];
+          (state.salesInvoices || []).forEach(inv => {
+            (Array.isArray(inv.items) && inv.items.length ? inv.items : [{ motorId: inv.motorId, rate: inv.rate }]).forEach(it => {
+              if (it.motorId === m.id && Number(it.rate || 0) > 0) invs.push(Number(it.rate));
+            });
+          });
+          const asp = invs.length ? (invs.reduce((a, b) => a + b, 0) / invs.length) : 0;
+          const profit = asp > 0 ? (asp - totCost) : 0;
+          const mPct = asp > 0 ? ((profit / asp) * 100) : 0;
+          return `<tr>
+            <td><strong>${esc(m.name)}</strong><div style="font-size:11px;color:#64748b;">BOM: ${bomItems.length} items</div></td>
+            <td class="num">₹${matCost.toFixed(2)}</td>
+            <td class="num">₹${laborCost.toFixed(2)}</td>
+            <td class="num"><input type="number" min="0" value="${ovh}" onchange="window.updateMotorOverhead('${esc(m.id)}', this.value)" style="width:68px;padding:3px 6px;min-height:28px;text-align:right;" /></td>
+            <td class="num"><strong>₹${totCost.toFixed(2)}</strong></td>
+            <td class="num">${asp > 0 ? '₹' + asp.toFixed(2) : '<span style="color:#94a3b8;">No Sales</span>'}</td>
+            <td class="num" style="font-weight:800;color:${profit >= 0 ? 'var(--success)' : 'var(--danger)'};">${asp > 0 ? '₹' + profit.toFixed(2) : '-'}</td>
+            <td>${asp > 0 ? `<span class="badge ${mPct >= 15 ? 'badge-green' : (mPct > 0 ? 'badge-amber' : 'badge-red')}">${mPct.toFixed(1)}%</span>` : '-'}</td>
+          </tr>`;
+        }).join('');
+      };
+      window.updateMotorOverhead = async function(mId, val) {
+        state.motorOverheads[mId] = Math.max(0, Number(val || 0));
+        await saveState();
+        window.renderUnitCosting();
+      };
+
+      // 3. Auto Payroll & Salary Slip
+      window.updateDailyWage = async function(empId, val) {
+        state.salaryRates[empId] = Math.max(0, Number(val || 0));
+        await saveState();
+        window.renderPayrollView();
+      };
+
+      window.printSalarySlip = function(empId, ym) {
+        const emp = (state.employees || []).find(e => e.id === empId);
+        if (!emp) return;
+        const r = computeEmpMonthPay(emp, ym);
+        const comp = (state.settings && state.settings.companyName) || 'Maha Industries';
+        const w = window.open('', '_blank', 'width=680,height=540');
+        if (!w) { showToast('पॉप-अप ब्लॉक है', 'error'); return; }
+        w.document.write(`<!doctype html><html><head><title>Salary Slip ${esc(emp.name)}</title><style>body{font-family:Arial,sans-serif;padding:24px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px;text-align:left}th{background:#f1f5f9}.right{text-align:right}</style></head><body>
+          <h2>${esc(comp)} — SALARY / PAY SLIP</h2>
+          <p><strong>Employee:</strong> ${esc(emp.name)} (${esc(emp.code || emp.id)}) &nbsp;|&nbsp; <strong>Month:</strong> ${esc(ym)}</p>
+          <table>
+            <thead><tr><th>Earnings / Deductions</th><th class="right">Details</th><th class="right">Amount (₹)</th></tr></thead>
+            <tbody>
+              <tr><td>Attendance Salary</td><td class="right">${r.days.toFixed(1)} days × ₹${r.dailyWage}</td><td class="right">₹${r.attSal.toFixed(2)}</td></tr>
+              <tr><td>Theka / Piece-Rate Earnings</td><td class="right">Monthly Theka</td><td class="right">₹${r.thekaEarn.toFixed(2)}</td></tr>
+              <tr><td>Less: Advance / Paid</td><td class="right">Payments</td><td class="right">- ₹${r.advPaid.toFixed(2)}</td></tr>
+            </tbody>
+            <tfoot><tr><th colspan="2" class="right">Net Payable Salary</th><th class="right">₹${r.netPay.toFixed(2)}</th></tr></tfoot>
+          </table>
+          <div style="display:flex;justify-content:space-between;margin-top:45px;font-size:12px;"><span>Employee Signature</span><span>Authorized Signatory</span></div>
+          <script>window.onload=function(){window.print();}<\/script>
+        </body></html>`);
+        w.document.close();
+      };
+
+      function computeEmpMonthPay(emp, ym) {
+        let p = 0, h = 0;
+        Object.entries(state.attendances || {}).forEach(([dt, dayMap]) => {
+          if (dt.startsWith(ym) && dayMap && dayMap[emp.id]) {
+            if (dayMap[emp.id].status === 'P') p++;
+            else if (dayMap[emp.id].status === 'H') h++;
+          }
+        });
+        const days = p + (h * 0.5);
+        const dailyWage = Number(state.salaryRates[emp.id] || 0);
+        const attSal = days * dailyWage;
+        let thekaEarn = 0;
+        (state.thekaEntries || []).forEach(x => {
+          if ((x.date || '').startsWith(ym) && (x.employeeIds || []).includes(emp.id)) {
+            thekaEarn += Number(x.totalAmount || 0) / Math.max(1, (x.employeeIds || []).length);
+          }
+        });
+        const advPaid = (state.employeePayments || []).filter(x => (x.date || '').startsWith(ym) && x.employeeId === emp.id).reduce((s, x) => s + Number(x.amount || 0), 0);
+        return { days, dailyWage, attSal, thekaEarn, advPaid, netPay: (attSal + thekaEarn) - advPaid };
+      }
+
+      window.renderPayrollView = function() {
+        const mEl = document.getElementById('payMonthInput');
+        if (mEl && !mEl.value) mEl.value = TODAY_STR.slice(0, 7);
+        const ym = (mEl && mEl.value) || TODAY_STR.slice(0, 7);
+        const tb = document.getElementById('payrollBody');
+        const ft = document.getElementById('payrollFoot');
+        const kpi = document.getElementById('payrollKpis');
+        if (!tb) return;
+
+        let tAtt = 0, tTh = 0, tAdv = 0, tNet = 0;
+        tb.innerHTML = (state.employees || []).map(emp => {
+          const r = computeEmpMonthPay(emp, ym);
+          tAtt += r.attSal; tTh += r.thekaEarn; tAdv += r.advPaid; tNet += r.netPay;
+          return `<tr>
+            <td><strong>${esc(emp.name)}</strong></td>
+            <td class="num">${r.days.toFixed(1)} d</td>
+            <td class="num"><input type="number" min="0" value="${r.dailyWage}" onchange="window.updateDailyWage('${esc(emp.id)}', this.value)" style="width:74px;padding:3px 6px;min-height:28px;text-align:right;" /></td>
+            <td class="num">₹${r.attSal.toFixed(0)}</td>
+            <td class="num">₹${r.thekaEarn.toFixed(0)}</td>
+            <td class="num">₹${r.advPaid.toFixed(0)}</td>
+            <td class="num"><strong style="color:${r.netPay > 0 ? 'var(--primary)' : 'var(--success)'};">₹${r.netPay.toFixed(0)}</strong></td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-sm" onclick="window.printSalarySlip('${esc(emp.id)}','${esc(ym)}')">🖨️ Slip</button>
+            </td>
+          </tr>`;
+        }).join('');
+        if (ft) ft.innerHTML = `<tr><th colspan="3">कुल योग (${ym})</th><th class="num">₹${tAtt.toFixed(0)}</th><th class="num">₹${tTh.toFixed(0)}</th><th class="num">₹${tAdv.toFixed(0)}</th><th class="num">₹${tNet.toFixed(0)}</th><th></th></tr>`;
+        if (kpi) kpi.innerHTML = `
+          <div class="kpi-card blue"><div class="kpi-label">हाज़िरी वेतन</div><div class="kpi-value">₹${tAtt.toFixed(0)}</div></div>
+          <div class="kpi-card green"><div class="kpi-label">ठेका कमाई</div><div class="kpi-value">₹${tTh.toFixed(0)}</div></div>
+          <div class="kpi-card orange"><div class="kpi-label">एडवांस भुगतान</div><div class="kpi-value">₹${tAdv.toFixed(0)}</div></div>
+          <div class="kpi-card red"><div class="kpi-label">नेट देय सैलरी</div><div class="kpi-value">₹${tNet.toFixed(0)}</div></div>
+        `;
+      };
+      if (document.getElementById('calcPayrollBtn')) document.getElementById('calcPayrollBtn').addEventListener('click', () => window.renderPayrollView());
+      if (document.getElementById('payMonthInput')) document.getElementById('payMonthInput').addEventListener('change', () => window.renderPayrollView());
+
+      // 4. Customer Price List & Credit Limit Check
+      function syncDealerPriceDropdowns() {
+        const cEl = document.getElementById('cpCust');
+        const mEl = document.getElementById('cpMotor');
+        if (cEl) cEl.innerHTML = (state.customers || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        if (mEl) mEl.innerHTML = (state.motors || []).map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+        const pb = document.getElementById('custPriceBody');
+        if (pb) {
+          pb.innerHTML = (state.customerPrices || []).map(cp => {
+            const c = (state.customers || []).find(x => x.id === cp.customerId);
+            return `<tr><td>${esc(c ? c.name : '-')}</td><td>${esc(motorName(cp.motorId))}</td><td><strong>₹${Number(cp.rate).toFixed(2)}</strong></td><td><button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('customerPrices','${esc(cp.id)}','renderDealerPrices')">🗑️</button></td></tr>`;
+          }).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b;">कोई विशेष डीलर रेट सेट नहीं है</td></tr>';
+        }
+      }
+      window.renderDealerPrices = syncDealerPriceDropdowns;
+
+      const cpForm = document.getElementById('custPriceForm');
+      if (cpForm) {
+        cpForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const cId = document.getElementById('cpCust').value;
+          const mId = document.getElementById('cpMotor').value;
+          const rt = Number(document.getElementById('cpRate').value || 0);
+          state.customerPrices = (state.customerPrices || []).filter(x => !(x.customerId === cId && x.motorId === mId));
+          state.customerPrices.push({ id: 'CP-' + Date.now().toString().slice(-5), customerId: cId, motorId: mId, rate: rt });
+          await saveState();
+          cpForm.reset();
+          syncDealerPriceDropdowns();
+          showToast('डीलर विशेष रेट सहेजा गया!', 'success');
+        });
+      }
+
+      function applyDealerPriceAndCreditCheck() {
+        const cId = (document.getElementById('salesCust') || {}).value;
+        const mId = (document.getElementById('salesMotor') || {}).value;
+        const cp = (state.customerPrices || []).find(x => x.customerId === cId && x.motorId === mId);
+        if (cp && document.getElementById('salesRate')) {
+          document.getElementById('salesRate').value = cp.rate;
+          document.getElementById('salesRate').dispatchEvent(new Event('input'));
+        }
+        const cust = (state.customers || []).find(c => c.id === cId);
+        const warn = document.getElementById('salesCreditWarn');
+        if (warn && cust && Number(cust.creditLimit || 0) > 0) {
+          const invs = (state.salesInvoices || []).filter(x => x.customerId === cust.id);
+          const curDue = Number(cust.openingBal || 0) + invs.reduce((s, x) => s + Math.max(0, Number(x.grandTotal || 0) - Number(x.paidAmt || 0)), 0);
+          if (curDue >= Number(cust.creditLimit)) {
+            warn.style.display = 'block';
+            warn.textContent = `⚠️ क्रेडिट लिमिट चेतावनी: ${cust.name} का बकाया (₹${curDue.toFixed(0)}) उनकी सीमा (₹${Number(cust.creditLimit).toFixed(0)}) से अधिक है!`;
+          } else {
+            warn.style.display = 'none';
+          }
+        } else if (warn) {
+          warn.style.display = 'none';
+        }
+      }
+      ['salesCust', 'salesMotor'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', applyDealerPriceAndCreditCheck);
+      });
+
+      // 5. PDC Cheques & Bank Reconciliation
+      window.renderChequesView = function() {
+        const tb = document.getElementById('chequeBody');
+        const ft = document.getElementById('chequeFoot');
+        if (!tb) return;
+        let pend = 0, clr = 0;
+        tb.innerHTML = (state.cheques || []).slice().reverse().map(c => {
+          if (c.status === 'Pending') pend += Number(c.amount || 0);
+          else if (c.status === 'Cleared') clr += Number(c.amount || 0);
+          const cls = c.status === 'Cleared' ? 'badge-green' : (c.status === 'Bounced' ? 'badge-red' : 'badge-amber');
+          return `<tr>
+            <td><strong>${esc(c.chequeNo)}</strong></td><td>${esc(c.date)}</td><td>${esc(c.type)}</td><td>${esc(c.party)}</td><td>${esc(c.bankName || '-')}</td>
+            <td><strong>₹${Number(c.amount).toFixed(2)}</strong></td><td><span class="badge ${cls}">${esc(c.status)}</span></td>
+            <td style="white-space:nowrap;">
+              ${c.status === 'Pending' ? `<button type="button" class="btn btn-sm btn-success" onclick="window.setChequeStatus('${esc(c.id)}','Cleared')">✓ Clear</button> <button type="button" class="btn btn-sm btn-danger" onclick="window.setChequeStatus('${esc(c.id)}','Bounced')">✕</button>` : ''}
+              <button type="button" class="btn btn-sm btn-danger" onclick="window.delErpRec('cheques','${esc(c.id)}','renderChequesView')">🗑️</button>
+            </td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="8" style="text-align:center;color:#64748b;">कोई चेक एंट्री नहीं है</td></tr>';
+        if (ft) ft.innerHTML = `<tr><th colspan="5">Pending: ₹${pend.toFixed(0)} | Cleared: ₹${clr.toFixed(0)}</th><th colspan="3"></th></tr>`;
+      };
+      window.setChequeStatus = async function(id, status) {
+        const c = (state.cheques || []).find(x => x.id === id);
+        if (!c) return;
+        c.status = status;
+        if (status === 'Cleared') {
+          if (!Array.isArray(state.vouchers)) state.vouchers = [];
+          state.vouchers.push({
+            id: 'VCH-' + Date.now().toString().slice(-5),
+            date: TODAY_STR,
+            type: c.type === 'Received' ? 'Receipt' : 'Payment',
+            party: c.party,
+            amount: Number(c.amount || 0),
+            mode: 'Cheque',
+            notes: `Cheque #${c.chequeNo} Cleared`
+          });
+        }
+        await saveState();
+        window.renderChequesView();
+        if (window.renderAccountsView) window.renderAccountsView();
+        showToast(`चेक स्थिति: ${status}`, 'success');
+      };
+      const chqForm = document.getElementById('chequeForm');
+      if (chqForm) {
+        chqForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          state.cheques.push({
+            id: 'CHQ-' + Date.now().toString().slice(-5),
+            date: document.getElementById('chqDate').value || TODAY_STR,
+            chequeNo: document.getElementById('chqNo').value.trim(),
+            type: document.getElementById('chqType').value,
+            party: document.getElementById('chqParty').value.trim(),
+            bankName: document.getElementById('chqBank').value.trim(),
+            amount: Number(document.getElementById('chqAmt').value || 0),
+            status: 'Pending'
+          });
+          await saveState();
+          chqForm.reset();
+          document.getElementById('chqDate').value = TODAY_STR;
+          window.renderChequesView();
+          showToast('चेक दर्ज किया गया!', 'success');
+        });
+      }
+      if (document.getElementById('chqDate')) document.getElementById('chqDate').value = TODAY_STR;
     })();
 
     initApp();
